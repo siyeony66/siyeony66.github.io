@@ -295,6 +295,45 @@
       flex-shrink: 0;
     }
 
+    .sender-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .sender-bar-label {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      margin-right: 2px;
+    }
+
+    .sender-chip {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-sub);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sender-chip.active[data-sender="user"] {
+      background: #181a20;
+      color: #fff;
+      border-color: #181a20;
+    }
+
+    .sender-chip.active[data-sender="lua"] {
+      background: var(--indigo-soft);
+      color: var(--indigo-text);
+      border-color: #c7d2fe;
+    }
+
     .chat-input {
       flex: 1;
       border: 1px solid var(--border);
@@ -494,7 +533,13 @@
 
         <div id="chatList" class="chat-list"></div>
 
-        <form id="chatForm" class="chat-input-wrap">
+        <div class="sender-bar">
+          <span class="sender-bar-label">보내는 사람</span>
+          <button type="button" class="sender-chip active" data-sender="user">대장님</button>
+          <button type="button" class="sender-chip" data-sender="lua">🤖 루아</button>
+        </div>
+
+        <form id="chatForm" class="chat-input-wrap" style="border-top:none;padding-top:6px;">
           <input id="chatInput" class="chat-input" type="text" placeholder="비서실에 지시나 메모를 남겨 보세요..." autocomplete="off" />
           <button class="send-btn" type="submit">전송</button>
         </form>
@@ -565,6 +610,7 @@
     let tokenExpiresAt = Number(sessionStorage.getItem("sy_office_token_exp") || "0");
     let tokenClient = null;
     let currentRoom = "all";
+    let currentSender = "user";
     let messages = [];
     let memos = [];
     let tasks = [];
@@ -849,6 +895,17 @@
     oauthRefreshBtn.addEventListener("click", fetchSheetData);
     oauthLogoutBtn.addEventListener("click", logout);
 
+    document.querySelectorAll(".sender-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".sender-chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        currentSender = chip.dataset.sender;
+        chatInput.placeholder = currentSender === "lua"
+          ? "루아 이름으로 비서실에 메시지를 남깁니다..."
+          : "비서실에 지시나 메모를 남겨 보세요...";
+      });
+    });
+
     chatForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const text = chatInput.value.trim();
@@ -859,11 +916,12 @@
       }
 
       const targetRoom = currentRoom === "all" ? "collab" : currentRoom;
+      const senderName = currentSender === "lua" ? "루아" : "대장님";
       const msg = {
         id: String(Date.now()),
         room: targetRoom,
-        sender: "user",
-        name: "대장님",
+        sender: currentSender,
+        name: senderName,
         time: nowTime(),
         text,
         status: "pending"
