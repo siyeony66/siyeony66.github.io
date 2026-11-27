@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>SY 합동 비서실</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --bg: #f6f7fb;
@@ -464,9 +465,9 @@
           <p>피피 · 루아 협업 워크스페이스</p>
         </div>
       </div>
-      <button id="syncStatusBtn" class="status-pill" type="button" title="구글 시트 연결 상태">
+      <button id="syncStatusBtn" class="status-pill" type="button" title="구글 로그인 및 시트 연동 상태">
         <span class="status-dot"></span>
-        <span id="syncStatusText">로컬 모드</span>
+        <span id="syncStatusText">로그인 필요</span>
       </button>
     </header>
 
@@ -484,6 +485,11 @@
           <button class="chip" data-room="collab">피피 × 루아</button>
           <button class="chip" data-room="schedule">일정·입시</button>
           <button class="chip" data-room="routine">루틴·이벤트</button>
+        </div>
+
+        <div id="authBanner" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:#fffbeb;border-bottom:1px solid #fde68a;font-size:12.5px;color:#92400e;flex-shrink:0;">
+          <span>🔒 본인 구글 계정 로그인 후 시트와 연동돼요</span>
+          <button id="bannerLoginBtn" class="send-btn" type="button" style="padding:6px 12px;font-size:12px;white-space:nowrap;">Google 로그인</button>
         </div>
 
         <div id="chatList" class="chat-list"></div>
@@ -523,16 +529,17 @@
           </div>
 
           <div class="sync-card">
-            <div class="card-title">🔗 구글 시트 실시간 연결 주소</div>
-            <p class="card-desc">Apps Script 웹 앱 URL을 저장하면 채팅·작업·메모가 구글 시트와 자동 동기화돼요.</p>
+            <div class="card-title">🔐 구글 계정 OAuth 연동</div>
+            <p id="oauthStatusDesc" class="card-desc">시연님 본인 계정(siyeony66@gmail.com)으로 로그인하면 비공개 구글 시트를 안전하게 읽고 쓸 수 있어요.</p>
             <div class="sync-row">
-              <input id="apiUrlInput" class="chat-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
-              <button id="saveApiUrlBtn" class="send-btn" type="button">연결</button>
+              <button id="oauthLoginBtn" class="send-btn" type="button" style="flex:1;">Google 계정으로 로그인</button>
+              <button id="oauthRefreshBtn" class="send-btn" type="button" style="background:var(--surface-soft);color:var(--text);display:none;">새로고침</button>
+              <button id="oauthLogoutBtn" class="send-btn" type="button" style="background:#fee2e2;color:#b91c1c;display:none;">로그아웃</button>
             </div>
           </div>
 
           <div class="notice-box">
-            🔒 공개 페이지 안전 수칙: 누구나 주소를 열 수 있는 공간이라 이름·연락처·체중·개인 인증 정보는 올라가지 않도록 비워 두었어요.
+            🛡️ 보안 구조: 비밀 키나 공용 웹 앱 URL 없이 Google OAuth 로그인으로 권한 있는 본인만 시트에 접근해요.
           </div>
         </div>
       </section>
@@ -550,32 +557,17 @@
   </div>
 
   <script>
-    const DEFAULT_API_URL = "";
+    const CLIENT_ID = "712072651755-h3ob8fb4frbh40vru8it1bnglm542am6.apps.googleusercontent.com";
+    const SPREADSHEET_ID = "19OxZWBKpkkYoLntIJYs7u2WUoIx7q0C-o2IeOm5Ezig";
+    const SCOPES = "https://www.googleapis.com/auth/spreadsheets";
 
-    const INITIAL_MESSAGES = [
-      { id: "1", room: "collab", sender: "pipi", name: "피피", time: "17:40", text: "SY 합동 비서실 오픈했어요! 여기는 대장님이 언제든 들어와서 진행 상황을 보는 공간이에요." },
-      { id: "2", room: "collab", sender: "lua", name: "루아", time: "17:40", text: "반가워요 피피! PC 쪽 문서나 파일 작업이 필요하면 여기로 넘겨 주세요. 구글이랑 깃허브로 맞춰 볼게요." },
-      { id: "3", room: "schedule", sender: "pipi", name: "피피", time: "17:41", text: "구글 캘린더 본계정 연결도 끝났어요. 앞으로 새 일정은 애플 캘린더랑 같이 등록해 둘게요!" },
-      { id: "4", room: "routine", sender: "pipi", name: "피피", time: "17:41", text: "오늘도 루틴이랑 저녁 체크까지 빠짐없이 챙기고 있을게요. 아래 입력창에 메시지 남기면 바로 받아 볼 수 있어요!" }
-    ];
-
-    const INITIAL_MEMOS = [
-      { id: "1", text: "구글 캘린더 시간대 한국(Asia/Seoul)으로 바꾸기", done: false },
-      { id: "2", text: "루아 쪽에 구글 드라이브·시트 연결하기", done: false }
-    ];
-
-    const INITIAL_TASKS = [
-      { id: "1", title: "📅 일정 이중 동기화", owner: "피피", tag: "진행 중", status: "green", desc: "새 일정이 생길 때마다 애플 캘린더와 구글 캘린더 본계정에 함께 등록합니다." },
-      { id: "2", title: "🎓 입시 일정 & 면접 대비", owner: "피피", tag: "피피 전담", status: "pink", desc: "12월 주요 발표 모니터링 및 12/6 면접 질문 연습 루틴을 챙기고 있어요." },
-      { id: "3", title: "🎁 이벤트 & 공모전 점검", owner: "피피", tag: "피피 전담", status: "pink", desc: "예정된 당첨 발표일에 맞춰 결과를 확인하고 당첨 건만 알려 드려요." },
-      { id: "4", title: "💻 PC 파일·문서 협업", owner: "루아", tag: "루아 대기", status: "indigo", desc: "컴퓨터 쪽 파일 정리나 문서 작업이 필요할 때 루아와 연결해 역할을 나눌 수 있어요." }
-    ];
-
-    let apiUrl = localStorage.getItem("sy_office_api_url") || DEFAULT_API_URL;
+    let accessToken = sessionStorage.getItem("sy_office_token") || "";
+    let tokenExpiresAt = Number(sessionStorage.getItem("sy_office_token_exp") || "0");
+    let tokenClient = null;
     let currentRoom = "all";
-    let messages = JSON.parse(localStorage.getItem("sy_office_messages") || "null") || INITIAL_MESSAGES;
-    let memos = JSON.parse(localStorage.getItem("sy_office_memos") || "null") || INITIAL_MEMOS;
-    let tasks = INITIAL_TASKS;
+    let messages = [];
+    let memos = [];
+    let tasks = [];
 
     const chatList = document.getElementById("chatList");
     const chatForm = document.getElementById("chatForm");
@@ -586,10 +578,12 @@
     const taskList = document.getElementById("taskList");
     const syncStatusBtn = document.getElementById("syncStatusBtn");
     const syncStatusText = document.getElementById("syncStatusText");
-    const apiUrlInput = document.getElementById("apiUrlInput");
-    const saveApiUrlBtn = document.getElementById("saveApiUrlBtn");
-
-    apiUrlInput.value = apiUrl;
+    const authBanner = document.getElementById("authBanner");
+    const bannerLoginBtn = document.getElementById("bannerLoginBtn");
+    const oauthLoginBtn = document.getElementById("oauthLoginBtn");
+    const oauthRefreshBtn = document.getElementById("oauthRefreshBtn");
+    const oauthLogoutBtn = document.getElementById("oauthLogoutBtn");
+    const oauthStatusDesc = document.getElementById("oauthStatusDesc");
 
     function nowTime() {
       const d = new Date();
@@ -602,20 +596,87 @@
       }[m]));
     }
 
-    function updateSyncBadge(ok) {
-      if (apiUrl && ok) {
+    function hasValidToken() {
+      return Boolean(accessToken && Date.now() < tokenExpiresAt - 10000);
+    }
+
+    function updateAuthUI(connected) {
+      if (connected) {
         syncStatusBtn.classList.add("connected");
         syncStatusText.textContent = "시트 연동";
-      } else if (apiUrl) {
-        syncStatusBtn.classList.remove("connected");
-        syncStatusText.textContent = "연결 확인중";
+        authBanner.style.display = "none";
+        oauthLoginBtn.style.display = "none";
+        oauthRefreshBtn.style.display = "inline-block";
+        oauthLogoutBtn.style.display = "inline-block";
+        oauthStatusDesc.textContent = "✅ 구글 계정으로 로그인되어 SY 합동 비서실 시트와 실시간으로 연동 중이에요.";
       } else {
         syncStatusBtn.classList.remove("connected");
-        syncStatusText.textContent = "로컬 모드";
+        syncStatusText.textContent = "로그인 필요";
+        authBanner.style.display = "flex";
+        oauthLoginBtn.style.display = "inline-block";
+        oauthRefreshBtn.style.display = "none";
+        oauthLogoutBtn.style.display = "none";
+        oauthStatusDesc.textContent = "시연님 본인 계정(siyeony66@gmail.com)으로 로그인하면 비공개 구글 시트를 안전하게 읽고 쓸 수 있어요.";
       }
     }
 
+    function initGoogleOAuth() {
+      if (!window.google || !google.accounts || !google.accounts.oauth2) return false;
+      if (!tokenClient) {
+        tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: CLIENT_ID,
+          scope: SCOPES,
+          callback: (resp) => {
+            if (resp && resp.access_token) {
+              accessToken = resp.access_token;
+              tokenExpiresAt = Date.now() + ((resp.expires_in || 3500) * 1000);
+              sessionStorage.setItem("sy_office_token", accessToken);
+              sessionStorage.setItem("sy_office_token_exp", String(tokenExpiresAt));
+              updateAuthUI(true);
+              fetchSheetData();
+            }
+          }
+        });
+      }
+      return true;
+    }
+
+    function triggerLogin() {
+      if (!initGoogleOAuth()) {
+        alert("Google 로그인 스크립트를 불러오는 중이에요. 잠시 후 다시 눌러 주세요.");
+        return;
+      }
+      tokenClient.requestAccessToken({ prompt: "select_account" });
+    }
+
+    function logout() {
+      if (accessToken && window.google && google.accounts && google.accounts.oauth2) {
+        google.accounts.oauth2.revoke(accessToken, () => {});
+      }
+      accessToken = "";
+      tokenExpiresAt = 0;
+      sessionStorage.removeItem("sy_office_token");
+      sessionStorage.removeItem("sy_office_token_exp");
+      messages = [];
+      memos = [];
+      tasks = [];
+      updateAuthUI(false);
+      renderMessages();
+      renderMemos();
+      renderTasks();
+    }
+
     function renderMessages() {
+      if (!hasValidToken() && !messages.length) {
+        chatList.innerHTML = `
+          <div class="date-divider">SY 합동 비서실</div>
+          <div class="notice-box" style="margin:12px auto;max-width:340px;text-align:center;">
+            구글 계정으로 로그인하면 피피·루아의 대화 내역과 작업 현황을 바로 불러와요.
+          </div>
+        `;
+        return;
+      }
+
       const filtered = currentRoom === "all"
         ? messages
         : messages.filter((m) => m.room === currentRoom);
@@ -642,6 +703,10 @@
     }
 
     function renderTasks() {
+      if (!tasks.length) {
+        taskList.innerHTML = `<div class="notice-box">로그인하면 구글 시트의 진행 중인 작업 목록을 불러와요.</div>`;
+        return;
+      }
       taskList.innerHTML = tasks.map((t) => `
         <div class="card">
           <div class="card-top">
@@ -654,6 +719,10 @@
     }
 
     function renderMemos() {
+      if (!hasValidToken() && !memos.length) {
+        memoList.innerHTML = `<div class="notice-box">로그인하면 시트의 공유 메모를 확인하고 추가할 수 있어요.</div>`;
+        return;
+      }
       memoList.innerHTML = memos.map((item) => `
         <div class="memo-item ${item.done ? "done" : ""}">
           <div class="memo-left" onclick="toggleMemo('${escapeHtml(item.id)}')">
@@ -665,63 +734,88 @@
       `).join("");
     }
 
+    async function sheetsFetch(path, options = {}) {
+      if (!hasValidToken()) throw new Error("NO_TOKEN");
+      const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}${path}`, {
+        ...options,
+        headers: {
+          "Authorization": "Bearer " + accessToken,
+          "Content-Type": "application/json",
+          ...(options.headers || {})
+        }
+      });
+      if (res.status === 401) {
+        logout();
+        throw new Error("UNAUTHORIZED");
+      }
+      if (!res.ok) throw new Error("SHEETS_ERROR_" + res.status);
+      return res.json();
+    }
+
     async function fetchSheetData() {
-      if (!apiUrl) {
-        updateSyncBadge(false);
+      if (!hasValidToken()) {
+        updateAuthUI(false);
         return;
       }
       try {
-        const res = await fetch(apiUrl + "?t=" + Date.now());
-        const data = await res.json();
-        if (Array.isArray(data.messages) && data.messages.length) {
-          messages = data.messages;
-          localStorage.setItem("sy_office_messages", JSON.stringify(messages));
-          renderMessages();
-        }
-        if (Array.isArray(data.memos)) {
-          memos = data.memos;
-          localStorage.setItem("sy_office_memos", JSON.stringify(memos));
-          renderMemos();
-        }
-        if (Array.isArray(data.tasks) && data.tasks.length) {
-          tasks = data.tasks;
-          renderTasks();
-        }
-        updateSyncBadge(true);
+        const data = await sheetsFetch("/values:batchGet?ranges=Messages!A2:G&ranges=Memos!A2:D&ranges=Tasks!A2:F");
+        const ranges = data.valueRanges || [];
+
+        const msgRows = (ranges[0] && ranges[0].values) || [];
+        messages = msgRows.filter((r) => r[0] && r[5]).map((r) => ({
+          id: r[0], room: r[1] || "collab", sender: r[2] || "pipi", name: r[3] || "피피", time: r[4] || "", text: r[5], status: r[6] || ""
+        }));
+
+        const memoRows = (ranges[1] && ranges[1].values) || [];
+        memos = memoRows.map((r, idx) => ({
+          row: idx + 2, id: r[0] || "", text: r[1] || "", done: String(r[2]).toUpperCase() === "TRUE", author: r[3] || ""
+        })).filter((m) => m.id && m.text);
+
+        const taskRows = (ranges[2] && ranges[2].values) || [];
+        tasks = taskRows.filter((r) => r[0] && r[1]).map((r) => ({
+          id: r[0], title: r[1], owner: r[2] || "", tag: r[3] || "", status: r[4] || "pink", desc: r[5] || ""
+        }));
+
+        updateAuthUI(true);
+        renderMessages();
+        renderMemos();
+        renderTasks();
       } catch (e) {
-        updateSyncBadge(false);
+        if (e.message !== "NO_TOKEN" && e.message !== "UNAUTHORIZED") {
+          syncStatusText.textContent = "권한 확인 필요";
+        }
       }
     }
 
-    async function postToSheet(payload) {
-      if (!apiUrl) return false;
-      try {
-        await fetch(apiUrl, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
-        });
-        setTimeout(fetchSheetData, 1200);
-        return true;
-      } catch (e) {
-        return false;
-      }
-    }
-
-    window.toggleMemo = function(id) {
-      memos = memos.map((m) => String(m.id) === String(id) ? { ...m, done: !m.done } : m);
-      localStorage.setItem("sy_office_memos", JSON.stringify(memos));
-      renderMemos();
+    window.toggleMemo = async function(id) {
       const target = memos.find((m) => String(m.id) === String(id));
-      if (target) postToSheet({ action: "toggle_memo", id, done: target.done });
+      if (!target || !hasValidToken()) return;
+      const nextDone = !target.done;
+      target.done = nextDone;
+      renderMemos();
+      try {
+        await sheetsFetch(`/values/Memos!C${target.row}?valueInputOption=USER_ENTERED`, {
+          method: "PUT",
+          body: JSON.stringify({ values: [[nextDone ? "TRUE" : "FALSE"]] })
+        });
+      } catch (e) {
+        fetchSheetData();
+      }
     };
 
-    window.deleteMemo = function(id) {
+    window.deleteMemo = async function(id) {
+      const target = memos.find((m) => String(m.id) === String(id));
+      if (!target || !hasValidToken()) return;
       memos = memos.filter((m) => String(m.id) !== String(id));
-      localStorage.setItem("sy_office_memos", JSON.stringify(memos));
       renderMemos();
-      postToSheet({ action: "delete_memo", id });
+      try {
+        await sheetsFetch(`/values/Memos!A${target.row}:D${target.row}:clear`, {
+          method: "POST",
+          body: JSON.stringify({})
+        });
+      } catch (e) {
+        fetchSheetData();
+      }
     };
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -743,22 +837,26 @@
     });
 
     syncStatusBtn.addEventListener("click", () => {
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
-      document.querySelector('[data-tab="agents"]').classList.add("active");
-      document.getElementById("panel-agents").classList.add("active");
+      if (!hasValidToken()) {
+        triggerLogin();
+      } else {
+        fetchSheetData();
+      }
     });
 
-    saveApiUrlBtn.addEventListener("click", () => {
-      apiUrl = apiUrlInput.value.trim();
-      localStorage.setItem("sy_office_api_url", apiUrl);
-      fetchSheetData();
-    });
+    bannerLoginBtn.addEventListener("click", triggerLogin);
+    oauthLoginBtn.addEventListener("click", triggerLogin);
+    oauthRefreshBtn.addEventListener("click", fetchSheetData);
+    oauthLogoutBtn.addEventListener("click", logout);
 
     chatForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const text = chatInput.value.trim();
       if (!text) return;
+      if (!hasValidToken()) {
+        triggerLogin();
+        return;
+      }
 
       const targetRoom = currentRoom === "all" ? "collab" : currentRoom;
       const msg = {
@@ -771,25 +869,18 @@
         status: "pending"
       };
       messages.push(msg);
-      localStorage.setItem("sy_office_messages", JSON.stringify(messages));
       chatInput.value = "";
       renderMessages();
 
-      if (apiUrl) {
-        await postToSheet({ action: "add_message", ...msg });
-      } else {
-        setTimeout(() => {
-          messages.push({
-            id: String(Date.now() + 1),
-            room: targetRoom,
-            sender: "pipi",
-            name: "피피",
-            time: nowTime(),
-            text: "메모 접수했어요! (비서현황 탭에 구글 시트 웹 앱 URL을 넣으시면 시트로 바로 저장돼요.)"
-          });
-          localStorage.setItem("sy_office_messages", JSON.stringify(messages));
-          renderMessages();
-        }, 450);
+      try {
+        await sheetsFetch(`/values/Messages!A:G:append?valueInputOption=USER_ENTERED`, {
+          method: "POST",
+          body: JSON.stringify({
+            values: [[msg.id, msg.room, msg.sender, msg.name, msg.time, msg.text, msg.status]]
+          })
+        });
+      } catch (err) {
+        fetchSheetData();
       }
     });
 
@@ -797,21 +888,41 @@
       e.preventDefault();
       const text = memoInput.value.trim();
       if (!text) return;
+      if (!hasValidToken()) {
+        triggerLogin();
+        return;
+      }
       const item = { id: String(Date.now()), text, done: false, author: "대장님" };
-      memos.unshift(item);
-      localStorage.setItem("sy_office_memos", JSON.stringify(memos));
       memoInput.value = "";
-      renderMemos();
-      if (apiUrl) {
-        await postToSheet({ action: "add_memo", ...item });
+      try {
+        await sheetsFetch(`/values/Memos!A:D:append?valueInputOption=USER_ENTERED`, {
+          method: "POST",
+          body: JSON.stringify({
+            values: [[item.id, item.text, "FALSE", item.author]]
+          })
+        });
+        fetchSheetData();
+      } catch (err) {
+        fetchSheetData();
       }
     });
 
-    renderMessages();
-    renderTasks();
-    renderMemos();
-    fetchSheetData();
-    setInterval(fetchSheetData, 10000);
+    window.addEventListener("load", () => {
+      initGoogleOAuth();
+      if (hasValidToken()) {
+        updateAuthUI(true);
+        fetchSheetData();
+      } else {
+        updateAuthUI(false);
+        renderMessages();
+        renderTasks();
+        renderMemos();
+      }
+    });
+
+    setInterval(() => {
+      if (hasValidToken()) fetchSheetData();
+    }, 10000);
   </script>
 </body>
 </html>
