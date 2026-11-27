@@ -687,12 +687,12 @@
       return true;
     }
 
-    function triggerLogin() {
+    function triggerLogin(silent = false) {
       if (!initGoogleOAuth()) {
-        alert("Google 로그인 스크립트를 불러오는 중이에요. 잠시 후 다시 눌러 주세요.");
+        if (!silent) alert("Google 로그인 스크립트를 불러오는 중이에요. 잠시 후 다시 눌러 주세요.");
         return;
       }
-      tokenClient.requestAccessToken({ prompt: "select_account" });
+      tokenClient.requestAccessToken({ prompt: "" });
     }
 
     function logout() {
