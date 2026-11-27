@@ -20,6 +20,8 @@
       --indigo-text: #4338ca;
       --green: #10b981;
       --green-soft: #ecfdf5;
+      --amber: #f59e0b;
+      --amber-soft: #fffbeb;
       --shadow: 0 2px 10px rgba(24, 26, 32, 0.05);
     }
 
@@ -47,7 +49,6 @@
       border-right: 1px solid var(--border);
     }
 
-    /* Header */
     .header {
       padding: 14px 16px 10px;
       border-bottom: 1px solid var(--border);
@@ -98,6 +99,13 @@
       font-weight: 600;
       padding: 5px 10px;
       border-radius: 999px;
+      background: var(--amber-soft);
+      color: #b45309;
+      cursor: pointer;
+      border: none;
+    }
+
+    .status-pill.connected {
       background: var(--green-soft);
       color: #047857;
     }
@@ -106,7 +114,7 @@
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--green);
+      background: currentColor;
       animation: pulse 2s infinite;
     }
 
@@ -115,7 +123,6 @@
       50% { opacity: 0.4; }
     }
 
-    /* Tabs */
     .tabs {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -143,7 +150,6 @@
       color: var(--pink-text);
     }
 
-    /* Main Content */
     .content {
       flex: 1;
       overflow-y: auto;
@@ -161,7 +167,6 @@
       flex-direction: column;
     }
 
-    /* Room Filter Chips */
     .room-bar {
       display: flex;
       gap: 6px;
@@ -192,7 +197,6 @@
       border-color: var(--text);
     }
 
-    /* Chat Area */
     .chat-list {
       flex: 1;
       overflow-y: auto;
@@ -280,7 +284,6 @@
       border-top-right-radius: 4px;
     }
 
-    /* Chat Input */
     .chat-input-wrap {
       padding: 10px 12px;
       background: var(--surface);
@@ -321,7 +324,6 @@
 
     .send-btn:active { transform: scale(0.97); }
 
-    /* Cards for Tasks / Agents / Memo */
     .scroll-pad {
       padding: 14px;
       overflow-y: auto;
@@ -435,6 +437,21 @@
       padding: 11px 13px;
       line-height: 1.5;
     }
+
+    .sync-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sync-row {
+      display: flex;
+      gap: 8px;
+    }
   </style>
 </head>
 <body>
@@ -447,7 +464,10 @@
           <p>피피 · 루아 협업 워크스페이스</p>
         </div>
       </div>
-      <span class="status-pill"><span class="status-dot"></span>가동 중</span>
+      <button id="syncStatusBtn" class="status-pill" type="button" title="구글 시트 연결 상태">
+        <span class="status-dot"></span>
+        <span id="syncStatusText">로컬 모드</span>
+      </button>
     </header>
 
     <nav class="tabs">
@@ -458,7 +478,6 @@
     </nav>
 
     <main class="content">
-      <!-- 회의실 -->
       <section id="panel-chat" class="panel active">
         <div class="room-bar">
           <button class="chip active" data-room="all">전체 회의실</button>
@@ -475,44 +494,10 @@
         </form>
       </section>
 
-      <!-- 작업실 -->
       <section id="panel-tasks" class="panel">
-        <div class="scroll-pad">
-          <div class="card">
-            <div class="card-top">
-              <span class="card-title">📅 일정 이중 동기화</span>
-              <span class="tag green">진행 중</span>
-            </div>
-            <p class="card-desc">새 일정이 생길 때마다 애플 캘린더와 구글 캘린더 본계정에 함께 등록합니다.</p>
-          </div>
-
-          <div class="card">
-            <div class="card-top">
-              <span class="card-title">🎓 입시 일정 &amp; 면접 대비</span>
-              <span class="tag pink">피피 전담</span>
-            </div>
-            <p class="card-desc">12월 주요 발표 모니터링 및 12/6 면접 질문 연습 루틴을 챙기고 있어요.</p>
-          </div>
-
-          <div class="card">
-            <div class="card-top">
-              <span class="card-title">🎁 이벤트 &amp; 공모전 점검</span>
-              <span class="tag pink">피피 전담</span>
-            </div>
-            <p class="card-desc">예정된 당첨 발표일에 맞춰 결과를 확인하고 당첨 건만 알려 드려요.</p>
-          </div>
-
-          <div class="card">
-            <div class="card-top">
-              <span class="card-title">💻 PC 파일·문서 협업</span>
-              <span class="tag indigo">루아 대기</span>
-            </div>
-            <p class="card-desc">컴퓨터 쪽 파일 정리나 문서 작업이 필요할 때 루아와 연결해 역할을 나눌 수 있어요.</p>
-          </div>
-        </div>
+        <div id="taskList" class="scroll-pad"></div>
       </section>
 
-      <!-- 비서현황 -->
       <section id="panel-agents" class="panel">
         <div class="scroll-pad">
           <div class="card">
@@ -534,7 +519,16 @@
                 <div class="card-desc">런유어봇 연동 · 로컬 파일 · 문서 작업</div>
               </div>
             </div>
-            <p class="card-desc">컴퓨터 환경에서 문서 정리나 PC 작업을 맡고, 구글·깃허브·노션을 통해 피피와 일지를 공유해요.</p>
+            <p class="card-desc">컴퓨터 환경에서 문서 정리나 PC 작업을 맡고, 구글 시트·노션을 통해 피피와 일지를 공유해요.</p>
+          </div>
+
+          <div class="sync-card">
+            <div class="card-title">🔗 구글 시트 실시간 연결 주소</div>
+            <p class="card-desc">Apps Script 웹 앱 URL을 저장하면 채팅·작업·메모가 구글 시트와 자동 동기화돼요.</p>
+            <div class="sync-row">
+              <input id="apiUrlInput" class="chat-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+              <button id="saveApiUrlBtn" class="send-btn" type="button">연결</button>
+            </div>
           </div>
 
           <div class="notice-box">
@@ -543,7 +537,6 @@
         </div>
       </section>
 
-      <!-- 메모 -->
       <section id="panel-memo" class="panel">
         <div class="scroll-pad">
           <form id="memoForm" class="memo-form">
@@ -551,58 +544,38 @@
             <button class="send-btn" type="submit">추가</button>
           </form>
           <div id="memoList" style="display:flex;flex-direction:column;gap:8px;"></div>
-          <div class="notice-box">
-            💡 여기서 남긴 채팅과 메모는 현재 브라우저에 저장돼요. 나중에 구글 시트까지 연결하면 피피와 루아가 실시간으로 읽어 가서 바로 처리할 수 있어요.
-          </div>
         </div>
       </section>
     </main>
   </div>
 
   <script>
+    const DEFAULT_API_URL = "";
+
     const INITIAL_MESSAGES = [
-      {
-        id: 1,
-        room: "collab",
-        sender: "pipi",
-        name: "피피",
-        time: "17:40",
-        text: "SY 합동 비서실 오픈했어요! 여기는 대장님이 언제든 들어와서 진행 상황을 보는 공간이에요."
-      },
-      {
-        id: 2,
-        room: "collab",
-        sender: "lua",
-        name: "루아",
-        time: "17:40",
-        text: "반가워요 피피! PC 쪽 문서나 파일 작업이 필요하면 여기로 넘겨 주세요. 구글이랑 깃허브로 맞춰 볼게요."
-      },
-      {
-        id: 3,
-        room: "schedule",
-        sender: "pipi",
-        name: "피피",
-        time: "17:41",
-        text: "구글 캘린더 본계정 연결도 끝났어요. 앞으로 새 일정은 애플 캘린더랑 같이 등록해 둘게요!"
-      },
-      {
-        id: 4,
-        room: "routine",
-        sender: "pipi",
-        name: "피피",
-        time: "17:41",
-        text: "오늘도 루틴이랑 저녁 체크까지 빠짐없이 챙기고 있을게요. 아래 입력창에 메시지 남기면 바로 테스트해 볼 수 있어요!"
-      }
+      { id: "1", room: "collab", sender: "pipi", name: "피피", time: "17:40", text: "SY 합동 비서실 오픈했어요! 여기는 대장님이 언제든 들어와서 진행 상황을 보는 공간이에요." },
+      { id: "2", room: "collab", sender: "lua", name: "루아", time: "17:40", text: "반가워요 피피! PC 쪽 문서나 파일 작업이 필요하면 여기로 넘겨 주세요. 구글이랑 깃허브로 맞춰 볼게요." },
+      { id: "3", room: "schedule", sender: "pipi", name: "피피", time: "17:41", text: "구글 캘린더 본계정 연결도 끝났어요. 앞으로 새 일정은 애플 캘린더랑 같이 등록해 둘게요!" },
+      { id: "4", room: "routine", sender: "pipi", name: "피피", time: "17:41", text: "오늘도 루틴이랑 저녁 체크까지 빠짐없이 챙기고 있을게요. 아래 입력창에 메시지 남기면 바로 받아 볼 수 있어요!" }
     ];
 
     const INITIAL_MEMOS = [
-      { id: 1, text: "구글 캘린더 시간대 한국(Asia/Seoul)으로 바꾸기", done: false },
-      { id: 2, text: "루아 쪽에 깃허브 또는 구글 드라이브 연결하기", done: false }
+      { id: "1", text: "구글 캘린더 시간대 한국(Asia/Seoul)으로 바꾸기", done: false },
+      { id: "2", text: "루아 쪽에 구글 드라이브·시트 연결하기", done: false }
     ];
 
+    const INITIAL_TASKS = [
+      { id: "1", title: "📅 일정 이중 동기화", owner: "피피", tag: "진행 중", status: "green", desc: "새 일정이 생길 때마다 애플 캘린더와 구글 캘린더 본계정에 함께 등록합니다." },
+      { id: "2", title: "🎓 입시 일정 & 면접 대비", owner: "피피", tag: "피피 전담", status: "pink", desc: "12월 주요 발표 모니터링 및 12/6 면접 질문 연습 루틴을 챙기고 있어요." },
+      { id: "3", title: "🎁 이벤트 & 공모전 점검", owner: "피피", tag: "피피 전담", status: "pink", desc: "예정된 당첨 발표일에 맞춰 결과를 확인하고 당첨 건만 알려 드려요." },
+      { id: "4", title: "💻 PC 파일·문서 협업", owner: "루아", tag: "루아 대기", status: "indigo", desc: "컴퓨터 쪽 파일 정리나 문서 작업이 필요할 때 루아와 연결해 역할을 나눌 수 있어요." }
+    ];
+
+    let apiUrl = localStorage.getItem("sy_office_api_url") || DEFAULT_API_URL;
     let currentRoom = "all";
     let messages = JSON.parse(localStorage.getItem("sy_office_messages") || "null") || INITIAL_MESSAGES;
     let memos = JSON.parse(localStorage.getItem("sy_office_memos") || "null") || INITIAL_MEMOS;
+    let tasks = INITIAL_TASKS;
 
     const chatList = document.getElementById("chatList");
     const chatForm = document.getElementById("chatForm");
@@ -610,6 +583,13 @@
     const memoList = document.getElementById("memoList");
     const memoForm = document.getElementById("memoForm");
     const memoInput = document.getElementById("memoInput");
+    const taskList = document.getElementById("taskList");
+    const syncStatusBtn = document.getElementById("syncStatusBtn");
+    const syncStatusText = document.getElementById("syncStatusText");
+    const apiUrlInput = document.getElementById("apiUrlInput");
+    const saveApiUrlBtn = document.getElementById("saveApiUrlBtn");
+
+    apiUrlInput.value = apiUrl;
 
     function nowTime() {
       const d = new Date();
@@ -617,9 +597,22 @@
     }
 
     function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, (m) => ({
+      return String(str || "").replace(/[&<>"']/g, (m) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
       }[m]));
+    }
+
+    function updateSyncBadge(ok) {
+      if (apiUrl && ok) {
+        syncStatusBtn.classList.add("connected");
+        syncStatusText.textContent = "시트 연동";
+      } else if (apiUrl) {
+        syncStatusBtn.classList.remove("connected");
+        syncStatusText.textContent = "연결 확인중";
+      } else {
+        syncStatusBtn.classList.remove("connected");
+        syncStatusText.textContent = "로컬 모드";
+      }
     }
 
     function renderMessages() {
@@ -633,7 +626,7 @@
           const avatarText = m.sender === "pipi" ? "ㄴ" : m.sender === "lua" ? "🤖" : "SY";
           return `
             <div class="msg-row ${isUser ? "user" : ""}">
-              <div class="avatar ${m.sender}">${avatarText}</div>
+              <div class="avatar ${escapeHtml(m.sender)}">${avatarText}</div>
               <div class="msg-body">
                 <div class="msg-meta">
                   <span class="sender-name">${escapeHtml(m.name)}</span>
@@ -648,28 +641,87 @@
       chatList.scrollTop = chatList.scrollHeight;
     }
 
-    function renderMemos() {
-      memoList.innerHTML = memos.map((item) => `
-        <div class="memo-item ${item.done ? "done" : ""}">
-          <div class="memo-left" onclick="toggleMemo(${item.id})">
-            <input type="checkbox" ${item.done ? "checked" : ""} />
-            <span>${escapeHtml(item.text)}</span>
+    function renderTasks() {
+      taskList.innerHTML = tasks.map((t) => `
+        <div class="card">
+          <div class="card-top">
+            <span class="card-title">${escapeHtml(t.title)}</span>
+            <span class="tag ${escapeHtml(t.status || "pink")}">${escapeHtml(t.tag)}</span>
           </div>
-          <button class="del-btn" onclick="deleteMemo(${item.id})">삭제</button>
+          <p class="card-desc">${escapeHtml(t.desc)}</p>
         </div>
       `).join("");
     }
 
+    function renderMemos() {
+      memoList.innerHTML = memos.map((item) => `
+        <div class="memo-item ${item.done ? "done" : ""}">
+          <div class="memo-left" onclick="toggleMemo('${escapeHtml(item.id)}')">
+            <input type="checkbox" ${item.done ? "checked" : ""} />
+            <span>${escapeHtml(item.text)}</span>
+          </div>
+          <button class="del-btn" onclick="deleteMemo('${escapeHtml(item.id)}')">삭제</button>
+        </div>
+      `).join("");
+    }
+
+    async function fetchSheetData() {
+      if (!apiUrl) {
+        updateSyncBadge(false);
+        return;
+      }
+      try {
+        const res = await fetch(apiUrl + "?t=" + Date.now());
+        const data = await res.json();
+        if (Array.isArray(data.messages) && data.messages.length) {
+          messages = data.messages;
+          localStorage.setItem("sy_office_messages", JSON.stringify(messages));
+          renderMessages();
+        }
+        if (Array.isArray(data.memos)) {
+          memos = data.memos;
+          localStorage.setItem("sy_office_memos", JSON.stringify(memos));
+          renderMemos();
+        }
+        if (Array.isArray(data.tasks) && data.tasks.length) {
+          tasks = data.tasks;
+          renderTasks();
+        }
+        updateSyncBadge(true);
+      } catch (e) {
+        updateSyncBadge(false);
+      }
+    }
+
+    async function postToSheet(payload) {
+      if (!apiUrl) return false;
+      try {
+        await fetch(apiUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        setTimeout(fetchSheetData, 1200);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
     window.toggleMemo = function(id) {
-      memos = memos.map((m) => m.id === id ? { ...m, done: !m.done } : m);
+      memos = memos.map((m) => String(m.id) === String(id) ? { ...m, done: !m.done } : m);
       localStorage.setItem("sy_office_memos", JSON.stringify(memos));
       renderMemos();
+      const target = memos.find((m) => String(m.id) === String(id));
+      if (target) postToSheet({ action: "toggle_memo", id, done: target.done });
     };
 
     window.deleteMemo = function(id) {
-      memos = memos.filter((m) => m.id !== id);
+      memos = memos.filter((m) => String(m.id) !== String(id));
       localStorage.setItem("sy_office_memos", JSON.stringify(memos));
       renderMemos();
+      postToSheet({ action: "delete_memo", id });
     };
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -690,50 +742,76 @@
       });
     });
 
-    chatForm.addEventListener("submit", (e) => {
+    syncStatusBtn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      document.querySelector('[data-tab="agents"]').classList.add("active");
+      document.getElementById("panel-agents").classList.add("active");
+    });
+
+    saveApiUrlBtn.addEventListener("click", () => {
+      apiUrl = apiUrlInput.value.trim();
+      localStorage.setItem("sy_office_api_url", apiUrl);
+      fetchSheetData();
+    });
+
+    chatForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const text = chatInput.value.trim();
       if (!text) return;
 
       const targetRoom = currentRoom === "all" ? "collab" : currentRoom;
-      messages.push({
-        id: Date.now(),
+      const msg = {
+        id: String(Date.now()),
         room: targetRoom,
         sender: "user",
         name: "대장님",
         time: nowTime(),
-        text
-      });
+        text,
+        status: "pending"
+      };
+      messages.push(msg);
       localStorage.setItem("sy_office_messages", JSON.stringify(messages));
       chatInput.value = "";
       renderMessages();
 
-      setTimeout(() => {
-        messages.push({
-          id: Date.now() + 1,
-          room: targetRoom,
-          sender: "pipi",
-          name: "피피",
-          time: nowTime(),
-          text: "메모 접수했어요! (현재는 웹페이지 내 로컬 저장 모드예요. 구글 시트를 연결하면 저랑 루아가 바로 읽어 갈 수 있어요.)"
-        });
-        localStorage.setItem("sy_office_messages", JSON.stringify(messages));
-        renderMessages();
-      }, 450);
+      if (apiUrl) {
+        await postToSheet({ action: "add_message", ...msg });
+      } else {
+        setTimeout(() => {
+          messages.push({
+            id: String(Date.now() + 1),
+            room: targetRoom,
+            sender: "pipi",
+            name: "피피",
+            time: nowTime(),
+            text: "메모 접수했어요! (비서현황 탭에 구글 시트 웹 앱 URL을 넣으시면 시트로 바로 저장돼요.)"
+          });
+          localStorage.setItem("sy_office_messages", JSON.stringify(messages));
+          renderMessages();
+        }, 450);
+      }
     });
 
-    memoForm.addEventListener("submit", (e) => {
+    memoForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const text = memoInput.value.trim();
       if (!text) return;
-      memos.unshift({ id: Date.now(), text, done: false });
+      const item = { id: String(Date.now()), text, done: false, author: "대장님" };
+      memos.unshift(item);
       localStorage.setItem("sy_office_memos", JSON.stringify(memos));
       memoInput.value = "";
       renderMemos();
+      if (apiUrl) {
+        await postToSheet({ action: "add_memo", ...item });
+      }
     });
 
     renderMessages();
+    renderTasks();
     renderMemos();
+    fetchSheetData();
+    setInterval(fetchSheetData, 10000);
   </script>
 </body>
 </html>
