@@ -223,13 +223,14 @@
   /* ---------------- 헤더·필터 ---------------- */
   function renderChrome() {
     var d = state.data;
-    $('#pageTitle').textContent = d.month + '월 공용 일정';
-    $('#pageSub').textContent = d.year + '년 ' + d.month + '월 · 우리 모두의 일정';
+    var title = d.title || (d.month + '월 공용 일정');
+    $('#pageTitle').textContent = title;
+    $('#pageSub').textContent = d.subtitle || (d.year + '년 ' + d.month + '월 · 모두의 일정');
     $('#brandMonth').textContent = d.month;
     $('#webCalTitle').textContent = monthLabel();
     $('#mCalTitle').textContent = monthLabel();
     $('#dirtyBadge').hidden = !state.dirty;
-    document.title = d.month + '월 공용 일정 · ' + d.year;
+    document.title = title + ' · ' + d.year;
   }
 
   function renderFilters() {

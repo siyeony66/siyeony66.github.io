@@ -41,9 +41,22 @@ body {
   font-size: 15px;
   line-height: 1.5;
   letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 한국어는 단어 단위로 줄바꿈 (달력 칸처럼 좁은 곳은 제외) */
+.notice,
+.ev-memo,
+.memo-note p,
+.memo-foot,
+.empty-sub,
+.modal-head p,
+.detail-sub,
+.m-empty,
+.form-hint,
+#toastText {
   word-break: keep-all;
   overflow-wrap: break-word;
-  -webkit-font-smoothing: antialiased;
 }
 
 body.is-locked { overflow: hidden; }
@@ -305,6 +318,7 @@ code {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
   min-height: 104px;
   padding: 8px 8px 9px;
   border: 0;
@@ -604,6 +618,7 @@ code {
 
 .mini-cell {
   position: relative;
+  min-width: 0;
   aspect-ratio: 1 / 1.16;
   display: flex;
   flex-direction: column;
