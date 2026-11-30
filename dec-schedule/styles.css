@@ -451,20 +451,20 @@ code {
 .time-badge {
   display: inline-flex;
   align-items: center;
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: 0;
   color: #fff;
   background: linear-gradient(140deg, #6366f1 0%, #4338ca 100%);
   border-radius: 999px;
-  padding: 4px 12px 5px;
+  padding: 5px 13px 6px;
   box-shadow: 0 4px 12px rgba(79, 70, 229, .28);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.time-badge.is-text { font-size: 13.5px; padding: 4px 11px 5px; }
+.time-badge.is-text { font-size: 14.5px; padding: 4px 12px 5px; }
 
 .time-badge.is-undecided {
   font-size: 11.5px;
@@ -722,8 +722,8 @@ code {
 
 .m-card .ev-list { margin-top: 4px; }
 .m-card .ev-item { padding: 9px 0; }
-.m-card .time-badge { font-size: 13.5px; padding: 3px 10px 4px; }
-.m-card .time-badge.is-text { font-size: 12.5px; }
+.m-card .time-badge { font-size: 14.5px; padding: 4px 11px 5px; }
+.m-card .time-badge.is-text { font-size: 13.5px; }
 .m-card .time-badge.is-undecided { font-size: 11px; }
 .m-card .ev-item:first-child { border-top: 1px solid var(--line-soft); margin-top: 6px; }
 
