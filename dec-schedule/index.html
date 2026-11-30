@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>12월 공용 일정</title>
+<meta name="description" content="2026년 12월 공용 일정 달력 — 인원별 필터, 모바일·웹 보기, 해야 할 일정 메모장">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Ctext x='32' y='45' font-size='34' font-family='sans-serif' font-weight='700' fill='white' text-anchor='middle'%3E12%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="mode-web">
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><span id="brandMonth">12</span></div>
+      <div class="brand-text">
+        <h1 id="pageTitle">12월 공용 일정</h1>
+        <p class="brand-sub" id="pageSub">2026년 12월 · 우리 모두의 일정</p>
+      </div>
+      <span class="dirty-badge" id="dirtyBadge" hidden>로컬 편집본</span>
+    </div>
+    <div class="header-actions">
+      <div class="seg" role="group" aria-label="화면 보기 전환">
+        <button type="button" class="seg-btn" data-view-btn="mobile" aria-pressed="false">📱 모바일</button>
+        <button type="button" class="seg-btn" data-view-btn="web" aria-pressed="true">🖥️ 웹</button>
+      </div>
+      <button type="button" class="btn-admin" id="adminOpen" aria-haspopup="dialog" aria-expanded="false">🔒 관리자 편집</button>
+    </div>
+  </div>
+  <div class="filter-wrap">
+    <div class="filter-bar" id="filterBar" role="group" aria-label="인원 필터"></div>
+  </div>
+</header>
+
+<main class="app-main">
+
+  <!-- ============ 웹 보기 ============ -->
+  <section class="view view-web" id="viewWeb" aria-label="웹 보기">
+    <section class="card cal-card">
+      <div class="cal-head">
+        <h2 class="cal-title" id="webCalTitle">2026년 12월</h2>
+        <div class="cal-legend">
+          <span class="lg"><i class="lg-dot is-sun"></i>일요일·공휴일</span>
+          <span class="lg"><i class="lg-dot is-sat"></i>토요일</span>
+        </div>
+      </div>
+      <div class="grid-head" id="webGridHead"></div>
+      <div class="cal-grid" id="webGrid"></div>
+    </section>
+
+    <aside class="side">
+      <section class="card detail-card" id="webDetail" aria-live="polite"></section>
+      <section class="card memo-card" id="webMemo"></section>
+    </aside>
+  </section>
+
+  <!-- ============ 모바일 보기 ============ -->
+  <section class="view view-mobile" id="viewMobile" aria-label="모바일 보기" hidden>
+    <section class="card cal-card">
+      <div class="cal-head is-compact">
+        <h2 class="cal-title" id="mCalTitle">2026년 12월</h2>
+        <span class="cal-hint">날짜를 누르면 아래에 자세히 나와요</span>
+      </div>
+      <div class="grid-head is-compact" id="mGridHead"></div>
+      <div class="mini-grid" id="mGrid"></div>
+    </section>
+
+    <div class="m-list" id="mobileList"></div>
+    <section class="card memo-card" id="mobileMemo"></section>
+    <p class="foot-note">일정을 고치려면 오른쪽 위 <b>🔒 관리자 편집</b>을 눌러 주세요.</p>
+  </section>
+
+</main>
+
+<!-- ============ 비밀번호 확인 ============ -->
+<div class="modal modal-gate" id="gateModal" hidden>
+  <div class="modal-backdrop" data-close-gate></div>
+  <div class="modal-panel is-small" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+    <header class="modal-head">
+      <div>
+        <h2 id="gateTitle">🔒 관리자 편집</h2>
+        <p>비밀번호를 입력하면 일정을 고칠 수 있어요.</p>
+      </div>
+      <button type="button" class="icon-btn" data-close-gate aria-label="닫기">✕</button>
+    </header>
+    <form class="gate-body" id="gateForm">
+      <label class="field-label" for="pinInput">비밀번호</label>
+      <input class="input pin-input" id="pinInput" type="password" inputmode="numeric" autocomplete="off"
+             placeholder="••••" maxlength="8" aria-describedby="pinError">
+      <p class="pin-error" id="pinError" hidden>비밀번호가 맞지 않아요. 다시 입력해 주세요.</p>
+      <button type="submit" class="btn-primary is-block">확인</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ 관리자 편집 ============ -->
+<div class="modal" id="adminModal" hidden>
+  <div class="modal-backdrop" data-close-admin></div>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+    <header class="modal-head">
+      <div>
+        <h2 id="adminTitle">🔒 관리자 편집</h2>
+        <p>일정과 메모장을 페이지 안에서 바로 추가·수정·삭제할 수 있어요.</p>
+      </div>
+      <button type="button" class="icon-btn" data-close-admin aria-label="닫기">✕</button>
+    </header>
+
+    <div class="notice">
+      <b>지금 편집은 이 브라우저에만 저장돼요.</b> 모두가 같이 보려면 구글 시트(Apps Script) 연동이 필요해요.
+      연동 전까지는 고친 내용이 내 화면에만 보입니다.
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="events" aria-selected="true">일정</button>
+      <button type="button" role="tab" data-tab="todos" aria-selected="false">메모장</button>
+    </div>
+
+    <div class="modal-body">
+      <div id="tabEvents">
+        <div class="admin-bar">
+          <span class="admin-count" id="adminEventCount">일정 0개</span>
+          <button type="button" class="btn-primary" id="addEventBtn">+ 새 일정</button>
+        </div>
+
+        <form class="edit-form" id="eventForm" hidden>
+          <div class="form-title" id="eventFormTitle">새 일정</div>
+          <div class="form-row">
+            <label class="field"><span class="field-label">날짜</span>
+              <input class="input" type="date" id="fDate" required>
+            </label>
+            <label class="field"><span class="field-label">시작</span>
+              <input class="input" type="time" id="fStart">
+            </label>
+            <label class="field"><span class="field-label">끝</span>
+              <input class="input" type="time" id="fEnd">
+            </label>
+          </div>
+          <label class="check-line"><input type="checkbox" id="fAllDay"> 종일 일정</label>
+          <label class="field"><span class="field-label">제목</span>
+            <input class="input" type="text" id="fTitle" maxlength="40" placeholder="예) 12월 전체 회의" required>
+          </label>
+          <div class="field">
+            <span class="field-label">대상 인원</span>
+            <div class="chip-select" id="fPeople"></div>
+          </div>
+          <label class="field"><span class="field-label">장소 <em>(선택)</em></span>
+            <input class="input" type="text" id="fPlace" maxlength="40" placeholder="예) 3층 회의실">
+          </label>
+          <label class="field"><span class="field-label">메모 <em>(선택)</em></span>
+            <textarea class="input textarea" id="fMemo" rows="3" maxlength="200" placeholder="준비물, 집결 시간처럼 같이 알아야 할 내용"></textarea>
+          </label>
+          <div class="form-actions">
+            <button type="button" class="btn-ghost" id="cancelEvent">취소</button>
+            <button type="submit" class="btn-primary" id="saveEvent">저장</button>
+          </div>
+        </form>
+
+        <ul class="admin-list" id="adminEventList"></ul>
+      </div>
+
+      <div id="tabTodos" hidden>
+        <div class="admin-bar">
+          <span class="admin-count" id="adminTodoCount">할 일 0개</span>
+          <button type="button" class="btn-primary" id="addTodoBtn">+ 새 할 일</button>
+        </div>
+
+        <form class="edit-form" id="todoForm" hidden>
+          <div class="form-title" id="todoFormTitle">새 할 일</div>
+          <label class="field"><span class="field-label">할 일</span>
+            <input class="input" type="text" id="tText" maxlength="60" placeholder="예) 회의실 예약 확정하기" required>
+          </label>
+          <div class="form-row">
+            <label class="field"><span class="field-label">마감일 <em>(선택)</em></span>
+              <input class="input" type="date" id="tDue">
+            </label>
+            <label class="field"><span class="field-label">대상 인원</span>
+              <div class="chip-select" id="tPeople"></div>
+            </label>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-ghost" id="cancelTodo">취소</button>
+            <button type="submit" class="btn-primary" id="saveTodo">저장</button>
+          </div>
+        </form>
+
+        <ul class="admin-list" id="adminTodoList"></ul>
+      </div>
+    </div>
+
+    <footer class="modal-foot">
+      <p>데이터 파일 <code>data.js</code> · 이름 바꾸기·일정 갈아 끼우기는 이 파일만 고치면 돼요.</p>
+      <button type="button" class="btn-ghost is-danger" id="resetBtn">로컬 편집 초기화</button>
+    </footer>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span id="toastText"></span>
+  <button type="button" class="toast-action" id="toastAction" hidden>되돌리기</button>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
