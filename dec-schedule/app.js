@@ -178,8 +178,18 @@
   }
 
   function timeLabel(ev) {
-    if (ev.allDay || !ev.start) return '종일';
+    if (ev.allDay) return '종일';
+    if (!ev.start) return '시간 미정';
     return ev.end ? ev.start + '–' + ev.end : ev.start;
+  }
+
+  function timeStart(ev) {
+    if (ev.allDay) return '종일';
+    return ev.start || '시간 미정';
+  }
+
+  function timeEnd(ev) {
+    return (!ev.allDay && ev.start && ev.end) ? '~' + ev.end : '';
   }
 
   /* ---------------- 달력 칸 만들기 ---------------- */
@@ -253,7 +263,7 @@
       var cls = ['cal-cell'];
       if (c.out) cls.push('is-out');
       if (c.date === state.selected) cls.push('is-selected');
-      if (c.date === state.today) cls.push('is-today');
+      if (c.date === state.today && !c.out) cls.push('is-today');
       if (dow === 0 || c.holiday) cls.push('is-red');
       else if (dow === 6) cls.push('is-blue');
       if (lastRow) cls.push('is-last');
@@ -262,7 +272,8 @@
       var chips = c.evs.slice(0, 3).map(function (ev) {
         var color = eventColor(ev);
         var t = (!ev.allDay && ev.start) ? '<span class="ev-t">' + ev.start + '</span>' : '';
-        return '<span class="ev" style="--c:' + color + ';--cbg:' + rgba(color, .1) + '">' + t + esc(ev.title) + '</span>';
+        return '<span class="ev" style="--c:' + color + ';--cbg:' + rgba(color, .1) + '">' + t +
+          '<span class="ev-name">' + esc(ev.title) + '</span></span>';
       }).join('');
       var more = c.evs.length > 3 ? '<span class="cell-more">+' + (c.evs.length - 3) + '개</span>' : '';
       var hol = c.holiday ? '<span class="holiday-name">' + esc(c.holiday) + '</span>' : '';
@@ -290,7 +301,8 @@
     var place = ev.place ? '<div class="ev-place">📍 ' + esc(ev.place) + '</div>' : '';
     var memo = ev.memo ? '<p class="ev-memo">' + esc(ev.memo) + '</p>' : '';
     return '<li class="ev-item" style="--c:' + color + '">' +
-      '<div class="ev-time">' + esc(timeLabel(ev)) + '</div>' +
+      '<div class="ev-time">' + esc(timeStart(ev)) +
+        (timeEnd(ev) ? '<span class="ev-end">' + esc(timeEnd(ev)) + '</span>' : '') + '</div>' +
       '<div class="ev-main">' +
         '<div class="ev-title">' + esc(ev.title) + '</div>' +
         place + memo +
