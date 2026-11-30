@@ -169,22 +169,57 @@
   }
 
   var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  var TIME_RE = /^\d{2}:\d{2}$/;
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function normalizeDate(raw) {
+    var s = String(raw == null ? '' : raw).trim();
+    if (!s) return '';
+    if (DATE_RE.test(s)) return s;
+    var m = s.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$/);
+    if (m) return m[1] + '-' + pad2(+m[2]) + '-' + pad2(+m[3]);
+    var d = new Date(s);
+    if (!isNaN(d.getTime())) {
+      var kst = new Date(d.getTime() + 9 * 3600000);
+      return kst.getUTCFullYear() + '-' + pad2(kst.getUTCMonth() + 1) + '-' + pad2(kst.getUTCDate());
+    }
+    return '';
+  }
+
+  function normalizeTime(raw) {
+    var s = String(raw == null ? '' : raw).trim();
+    if (!s) return '';
+    if (TIME_RE.test(s)) return s;
+    var m = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+    if (m) return pad2(+m[1]) + ':' + m[2];
+    if (s.indexOf('GMT') !== -1 || s.indexOf('T') !== -1) {
+      var d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        var kst = new Date(d.getTime() + 9 * 3600000);
+        return pad2(kst.getUTCHours()) + ':' + pad2(kst.getUTCMinutes());
+      }
+    }
+    return s;
+  }
 
   function eventsFromRemote(list) {
-    return (Array.isArray(list) ? list : []).filter(function (ev) {
-      return ev && DATE_RE.test(String(ev.date || '')) && String(ev.title || '').trim() !== '';
-    }).map(function (ev) {
+    return (Array.isArray(list) ? list : []).map(function (ev) {
+      if (!ev) return null;
+      var date = normalizeDate(ev.date);
+      var title = String(ev.title == null ? '' : ev.title).trim();
+      if (!DATE_RE.test(date) || !title) return null;
       return {
         id: String(ev.id || uid('ev')),
-        date: String(ev.date),
-        start: String(ev.start == null ? '' : ev.start).trim(),
-        end: String(ev.end == null ? '' : ev.end).trim(),
-        title: String(ev.title).trim(),
+        date: date,
+        start: normalizeTime(ev.start),
+        end: normalizeTime(ev.end),
+        title: title,
         place: String(ev.place == null ? '' : ev.place).trim(),
         memo: String(ev.memo == null ? '' : ev.memo).trim(),
         people: peopleList(ev.people)
       };
-    });
+    }).filter(Boolean);
   }
 
   function todosFromRemote(list) {
