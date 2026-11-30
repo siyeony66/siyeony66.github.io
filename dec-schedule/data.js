@@ -28,7 +28,7 @@ window.SCHEDULE_DATA = {
   /* 구글 시트(Apps Script 웹 앱) 주소. 비워 두면 아래 일정·메모장 내용으로만 동작해요.
      주소를 넣으면 페이지가 구글 시트에서 최신 내용을 불러오고,
      관리자 편집 저장도 구글 시트로 가서 모두에게 같이 반영됩니다. */
-  apiUrl: "",
+  apiUrl: "https://script.google.com/macros/s/AKfycbybpYr-B8B8Rbocgd1rt1naYm9X4hdfh8whls0akLnlnH9WmuZEXCkBLZmfoXriVIQf/exec",
 
   holidays: {
     "2026-12-25": "성탄절"
