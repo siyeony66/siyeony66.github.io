@@ -271,8 +271,7 @@
       var label = (parseKey(c.date).getMonth() + 1) + '월 ' + c.day + '일 ' + WEEK[dow] + '요일, 일정 ' + c.evs.length + '건';
       var chips = c.evs.slice(0, 3).map(function (ev) {
         var color = eventColor(ev);
-        var t = (!ev.allDay && ev.start) ? '<span class="ev-t">' + ev.start + '</span>' : '';
-        return '<span class="ev" style="--c:' + color + ';--cbg:' + rgba(color, .1) + '">' + t +
+        return '<span class="ev" title="' + esc((ev.allDay ? '종일' : (ev.start || '시간 미정')) + ' ' + ev.title) + '" style="--c:' + color + ';--cbg:' + rgba(color, .1) + '">' +
           '<span class="ev-name">' + esc(ev.title) + '</span></span>';
       }).join('');
       var more = c.evs.length > 3 ? '<span class="cell-more">+' + (c.evs.length - 3) + '개</span>' : '';
