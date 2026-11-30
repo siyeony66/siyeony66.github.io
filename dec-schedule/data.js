@@ -176,8 +176,8 @@ window.SCHEDULE_DATA = {
     { id: "td-03", text: "글루건 & 심 가져오기", due: "", done: false, people: ["jiwon"] },
     { id: "td-04", text: "삐에로 옷 가져오기", due: "", done: false, people: ["sua"] },
     { id: "td-05", text: "이준우한테 물품 대여 물어보기", due: "", done: false, people: ["gangyong", "jinwoo", "hoyoung"] },
-    { id: "td-06", text: "종이 인쇄할 거 디자인하기 · 의는 후 분배", due: "", done: false, people: ["all"] },
-    { id: "td-07", text: "사전예고영상 또는 사진 등 제작 관련 의는 진행", due: "", done: false, people: ["all"] },
+    { id: "td-06", text: "종이 인쇄할 거 디자인하기 · 의논 후 분배", due: "", done: false, people: ["all"] },
+    { id: "td-07", text: "사전예고영상 또는 사진 등 제작 관련 의논 진행", due: "", done: false, people: ["all"] },
     { id: "td-08", text: "정기 일정 모여서 다시 정해보기", due: "", done: false, people: ["all"] },
     { id: "td-09", text: "전체 최종 리허설 후 등신대, 꽃, 배경영상, 책갈피 등 제작하기", due: "", done: false, people: ["all"] },
     { id: "td-10", text: "책갈피 제작 관련 디자인", due: "", done: false, people: ["namhee", "sunyong"] }
