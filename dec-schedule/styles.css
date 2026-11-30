@@ -390,7 +390,15 @@ code {
   overflow: hidden;
 }
 
-.ev .ev-t { flex: 0 0 auto; font-variant-numeric: tabular-nums; opacity: .85; }
+.ev .ev-t {
+  flex: 0 0 auto;
+  font-weight: 800;
+  font-size: 11.5px;
+  letter-spacing: -0.01em;
+  color: var(--c, var(--indigo));
+  font-variant-numeric: tabular-nums;
+  opacity: 1;
+}
 
 .ev .ev-name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -428,29 +436,47 @@ code {
 .ev-list { list-style: none; margin: 0; padding: 0; }
 
 .ev-item {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   padding: 12px 0;
   border-bottom: 1px solid var(--line-soft);
 }
 
 .ev-item:last-child { border-bottom: 0; }
 
-.ev-time {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--c, var(--indigo-deep));
+.ev-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* 시간 배지 — 일정에서 가장 먼저 눈에 들어오는 요소 */
+.time-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: #fff;
+  background: linear-gradient(140deg, #6366f1 0%, #4338ca 100%);
+  border-radius: 999px;
+  padding: 4px 12px 5px;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, .28);
   font-variant-numeric: tabular-nums;
-  padding-top: 1px;
   white-space: nowrap;
-  line-height: 1.35;
 }
 
-.ev-time .ev-end { font-size: 10.5px; font-weight: 600; color: var(--sub-2); }
+.time-badge.is-text { font-size: 13.5px; padding: 4px 11px 5px; }
+
+.time-badge.is-undecided {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #6d7488;
+  background: #eef0f7;
+  border: 1px solid #e3e6f0;
+  box-shadow: none;
+  padding: 3px 10px 4px;
+}
+
+.ev-item.is-undecided .ev-title { color: var(--text-2); }
 
 .ev-main { min-width: 0; }
 .ev-title { font-size: 13.5px; font-weight: 600; line-height: 1.45; color: var(--text); }
@@ -695,7 +721,10 @@ code {
 .m-daymeta span { font-size: 10.5px; color: var(--sub-2); font-weight: 600; }
 
 .m-card .ev-list { margin-top: 4px; }
-.m-card .ev-item { grid-template-columns: 54px minmax(0, 1fr); padding: 9px 0; }
+.m-card .ev-item { padding: 9px 0; }
+.m-card .time-badge { font-size: 13.5px; padding: 3px 10px 4px; }
+.m-card .time-badge.is-text { font-size: 12.5px; }
+.m-card .time-badge.is-undecided { font-size: 11px; }
 .m-card .ev-item:first-child { border-top: 1px solid var(--line-soft); margin-top: 6px; }
 
 .m-empty { margin: 8px 0 2px; font-size: 12.5px; color: var(--sub-2); }
@@ -885,6 +914,13 @@ code {
 }
 
 .admin-time { font-size: 11px; font-weight: 600; color: var(--sub); font-variant-numeric: tabular-nums; }
+.admin-time.is-set {
+  color: var(--indigo-deep);
+  font-weight: 800;
+  background: var(--indigo-soft);
+  border-radius: 5px;
+  padding: 1px 6px;
+}
 .admin-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
 
 .admin-row-sub {
@@ -946,6 +982,33 @@ code {
 
 .check-line { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); cursor: pointer; }
 .check-line input { width: 15px; height: 15px; accent-color: var(--indigo); }
+
+.time-mode {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  background: #eef0f7;
+  border-radius: 10px;
+  align-self: flex-start;
+}
+
+.time-mode-btn {
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #5b6276;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.time-mode-btn[aria-pressed="true"] {
+  background: #fff;
+  color: var(--indigo-deep);
+  box-shadow: 0 1px 3px rgba(20, 24, 38, .12);
+}
 
 .chip-select { display: flex; flex-wrap: wrap; gap: 5px; }
 
@@ -1049,6 +1112,7 @@ code {
   .btn-admin { padding: 7px 9px; font-size: 11.5px; }
   .cal-cell { min-height: 74px; padding: 6px 5px; }
   .ev { font-size: 10px; padding: 1px 4px 1px 5px; box-shadow: inset 1.5px 0 0 var(--c, var(--indigo)); }
+  .ev .ev-t { font-size: 10.5px; }
   .holiday-name { display: none; }
   .cal-legend { display: none; }
   .modal-foot { flex-direction: column; align-items: flex-start; gap: 8px; }

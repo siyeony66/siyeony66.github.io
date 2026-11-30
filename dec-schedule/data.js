@@ -9,9 +9,11 @@
    2) people   : 인원 목록. name 만 바꾸면 화면 이름이 바뀝니다.
                  id 는 영어로 된 내부 이름(서로 겹치지만 않으면 됨).
                  color 는 그 사람 일정의 점·막대 색.
-   3) events   : 일정.  date "2026-12-01" / start "18:30"
+   3) events   : 일정.  date "2026-12-01"
+                 start "18:30" end "20:00"  → 화면에 '18:30~20:00' 배지
+                 start "오전~낮"            → 시각이 아닌 시간은 그대로 배지로
+                 start ""                   → 화면에 '시간 미정' (회색 배지)
                  대상이 '전체'면 people: ["all"]
-                 시간이 없는 일정은 start:"" + allDay:true  → 화면에 '종일'
    4) todos    : 해야 할 일정 메모장 (체크리스트)
    5) holidays : 공휴일 (날짜: 이름)
    6) notice   : 메모장 아래 공지 한 줄 (비우면 안 나옴)
@@ -41,127 +43,127 @@ window.SCHEDULE_DATA = {
 
   events: [
     {
-      id: "ev-01", date: "2026-12-01", start: "", end: "", allDay: true,
+      id: "ev-01", date: "2026-12-01", start: "", end: "",
       title: "콘티 마감", place: "", memo: "",
       people: ["namhee", "sunyong"]
     },
     {
-      id: "ev-02", date: "2026-12-01", start: "", end: "", allDay: true,
+      id: "ev-02", date: "2026-12-01", start: "", end: "",
       title: "뉘쇼 및 마술쇼 1차", place: "", memo: "",
       people: ["gangyong", "hoyoung", "jinwoo"]
     },
     {
-      id: "ev-03", date: "2026-12-02", start: "", end: "", allDay: true,
+      id: "ev-03", date: "2026-12-02", start: "", end: "",
       title: "뉘쇼 및 마술쇼 내용 피드백", place: "", memo: "",
       people: ["all"]
     },
     {
-      id: "ev-04", date: "2026-12-02", start: "", end: "", allDay: true,
+      id: "ev-04", date: "2026-12-02", start: "", end: "",
       title: "예산안 1차", place: "", memo: "",
       people: ["siyeon", "taehee"]
     },
     {
-      id: "ev-05", date: "2026-12-03", start: "", end: "", allDay: true,
+      id: "ev-05", date: "2026-12-03", start: "", end: "",
       title: "뉘쇼 및 마술쇼 최종", place: "", memo: "",
       people: ["gangyong", "hoyoung", "jinwoo"]
     },
     {
-      id: "ev-06", date: "2026-12-04", start: "", end: "", allDay: true,
+      id: "ev-06", date: "2026-12-04", start: "", end: "",
       title: "하지원 촬영", place: "", memo: "",
       people: ["jiwon", "namhee", "sunyong"]
     },
     {
-      id: "ev-07", date: "2026-12-05", start: "", end: "", allDay: true,
+      id: "ev-07", date: "2026-12-05", start: "", end: "",
       title: "속여고 촬영", place: "", memo: "",
       people: ["sua", "taehee", "namhee", "sunyong"]
     },
     {
-      id: "ev-08", date: "2026-12-06", start: "", end: "", allDay: true,
+      id: "ev-08", date: "2026-12-06", start: "", end: "",
       title: "PPT 1차 마감", place: "", memo: "",
       people: ["sua"]
     },
     {
-      id: "ev-09", date: "2026-12-08", start: "", end: "", allDay: true,
+      id: "ev-09", date: "2026-12-08", start: "", end: "",
       title: "설고 및 속고 촬영", place: "", memo: "",
       people: ["siyeon", "namhee", "sunyong", "jinwoo", "gangyong", "hoyoung", "jiwon"]
     },
     {
-      id: "ev-10", date: "2026-12-09", start: "", end: "", allDay: true,
+      id: "ev-10", date: "2026-12-09", start: "", end: "",
       title: "PPT 최종 마감", place: "", memo: "",
       people: ["sua"]
     },
     {
-      id: "ev-11", date: "2026-12-10", start: "", end: "", allDay: true,
+      id: "ev-11", date: "2026-12-10", start: "", end: "",
       title: "사진 마감", place: "", memo: "옛날 사진, 학생회 사진 → 선용한테 보내기",
       people: ["all"]
     },
     {
-      id: "ev-12", date: "2026-12-10", start: "", end: "", allDay: true,
+      id: "ev-12", date: "2026-12-10", start: "", end: "",
       title: "합창 나레이션 녹음", place: "", memo: "선용이한테 보내기",
       people: ["all"]
     },
     {
-      id: "ev-13", date: "2026-12-11", start: "", end: "", allDay: true,
+      id: "ev-13", date: "2026-12-11", start: "", end: "",
       title: "관현악 인원 제외 촬영", place: "", memo: "",
       people: ["taehee", "gangyong", "jiwon", "namhee", "sunyong"]
     },
     {
-      id: "ev-14", date: "2026-12-12", start: "", end: "", allDay: true,
+      id: "ev-14", date: "2026-12-12", start: "", end: "",
       title: "억까재판 1차 연습", place: "", memo: "",
       people: ["siyeon", "sua", "taehee", "sunyong", "hoyoung", "jiwon", "namhee"]
     },
     {
-      id: "ev-15", date: "2026-12-12", start: "", end: "", allDay: true,
+      id: "ev-15", date: "2026-12-12", start: "", end: "",
       title: "음원 편집 마감", place: "", memo: "",
       people: ["sunyong"]
     },
     {
-      id: "ev-16", date: "2026-12-13", start: "", end: "", allDay: true,
+      id: "ev-16", date: "2026-12-13", start: "", end: "",
       title: "합창 및 춤 연습", place: "", memo: "",
       people: ["all"]
     },
     {
-      id: "ev-17", date: "2026-12-14", start: "", end: "", allDay: true,
+      id: "ev-17", date: "2026-12-14", start: "", end: "",
       title: "촬영", place: "", memo: "",
       people: ["all"]
     },
     {
-      id: "ev-18", date: "2026-12-16", start: "", end: "", allDay: true,
+      id: "ev-18", date: "2026-12-16", start: "", end: "",
       title: "억까재판 2차 연습", place: "", memo: "",
       people: ["siyeon", "sua", "taehee", "sunyong", "hoyoung", "jiwon", "namhee"]
     },
     {
-      id: "ev-19", date: "2026-12-16", start: "", end: "", allDay: true,
+      id: "ev-19", date: "2026-12-16", start: "", end: "",
       title: "편집 마감", place: "", memo: "",
       people: ["sunyong", "namhee"]
     },
     {
-      id: "ev-20", date: "2026-12-17", start: "", end: "", allDay: true,
+      id: "ev-20", date: "2026-12-17", start: "", end: "",
       title: "편집 관련 피드백 진행", place: "", memo: "",
       people: ["all"]
     },
     {
-      id: "ev-21", date: "2026-12-18", start: "", end: "", allDay: true,
+      id: "ev-21", date: "2026-12-18", start: "", end: "",
       title: "최종 편집 마감", place: "", memo: "",
       people: ["sunyong", "namhee"]
     },
     {
-      id: "ev-22", date: "2026-12-18", start: "", end: "", allDay: true,
+      id: "ev-22", date: "2026-12-18", start: "오전~낮", end: "",
       title: "합창 연습", place: "", memo: "오전~낮 중으로",
       people: ["all"]
     },
     {
-      id: "ev-23", date: "2026-12-19", start: "", end: "", allDay: true,
+      id: "ev-23", date: "2026-12-19", start: "", end: "",
       title: "고3 자체 리허설", place: "", memo: "",
       people: ["all"]
     },
     {
-      id: "ev-24", date: "2026-12-20", start: "", end: "", allDay: true,
+      id: "ev-24", date: "2026-12-20", start: "", end: "",
       title: "행사 리허설", place: "", memo: "문화부 등 참여",
       people: ["all"]
     },
     {
-      id: "ev-25", date: "2026-12-27", start: "", end: "", allDay: true,
+      id: "ev-25", date: "2026-12-27", start: "", end: "",
       title: "헌신 예배", place: "", memo: "당일",
       people: ["all"]
     }

@@ -24,6 +24,7 @@
     idx: new Map(),
     dirty: false,
     adminTab: 'events',
+    timeMode: 'clock',
     formPeople: [],
     todoPeople: [],
     editingEventId: null,
@@ -141,10 +142,16 @@
     return map;
   }
 
+  /* 시간이 있는 일정이 먼저 — 시각(HH:MM)은 이른 순, '오전~낮' 같은 직접 입력은 그다음,
+     시간 미정은 맨 뒤 */
   function byTime(a, b) {
-    var ta = a.allDay || !a.start ? '00:00' : a.start;
-    var tb = b.allDay || !b.start ? '00:00' : b.start;
-    return ta.localeCompare(tb) || String(a.title).localeCompare(String(b.title));
+    var ra = timeRank(a), rb = timeRank(b);
+    if (ra !== rb) return ra - rb;
+    if (ra === 0 || ra === 1) {
+      var c = String(a.start).localeCompare(String(b.start));
+      if (c) return c;
+    }
+    return String(a.title).localeCompare(String(b.title));
   }
 
   function matches(ev) {
@@ -177,19 +184,23 @@
     return '<span class="p-chip" style="--c:' + p.color + ';--cbg:' + rgba(p.color, .12) + '">' + esc(p.name) + '</span>';
   }
 
+  var CLOCK = /^\d{1,2}:\d{2}$/;
+
+  function timeText(ev) { return String((ev && ev.start) || '').trim(); }
+  function hasTime(ev) { return timeText(ev) !== ''; }
+  function isClock(ev) { return CLOCK.test(timeText(ev)); }
+
+  /* 표에 보이는 시간 한 덩어리: '18:30~20:00' / '오전~낮' / '시간 미정' */
   function timeLabel(ev) {
-    if (ev.allDay) return '종일';
-    if (!ev.start) return '시간 미정';
-    return ev.end ? ev.start + '–' + ev.end : ev.start;
+    var s = timeText(ev);
+    if (!s) return '시간 미정';
+    var e = String((ev && ev.end) || '').trim();
+    return (e && CLOCK.test(s) && CLOCK.test(e)) ? s + '~' + e : s;
   }
 
-  function timeStart(ev) {
-    if (ev.allDay) return '종일';
-    return ev.start || '시간 미정';
-  }
-
-  function timeEnd(ev) {
-    return (!ev.allDay && ev.start && ev.end) ? '~' + ev.end : '';
+  function timeRank(ev) {
+    if (!hasTime(ev)) return 2;
+    return isClock(ev) ? 0 : 1;
   }
 
   /* ---------------- 달력 칸 만들기 ---------------- */
@@ -272,8 +283,9 @@
       var label = (parseKey(c.date).getMonth() + 1) + '월 ' + c.day + '일 ' + WEEK[dow] + '요일, 일정 ' + c.evs.length + '건';
       var chips = c.evs.slice(0, 3).map(function (ev) {
         var color = eventColor(ev);
-        return '<span class="ev" title="' + esc((ev.allDay ? '종일' : (ev.start || '시간 미정')) + ' ' + ev.title) + '" style="--c:' + color + ';--cbg:' + rgba(color, .1) + '">' +
-          '<span class="ev-name">' + esc(ev.title) + '</span></span>';
+        var t = hasTime(ev) ? '<span class="ev-t">' + esc(timeText(ev)) + '</span>' : '';
+        return '<span class="ev' + (t ? ' has-time' : '') + '" title="' + esc(timeLabel(ev) + ' ' + ev.title) + '" style="--c:' + color + ';--cbg:' + rgba(color, .1) + '">' +
+          t + '<span class="ev-name">' + esc(ev.title) + '</span></span>';
       }).join('');
       var more = c.evs.length > 3 ? '<span class="cell-more">+' + (c.evs.length - 3) + '개</span>' : '';
       var hol = c.holiday ? '<span class="holiday-name">' + esc(c.holiday) + '</span>' : '';
@@ -300,9 +312,11 @@
     var people = (ev.people && ev.people.length ? ev.people : ['all']).map(personChip).join('');
     var place = ev.place ? '<div class="ev-place">📍 ' + esc(ev.place) + '</div>' : '';
     var memo = ev.memo ? '<p class="ev-memo">' + esc(ev.memo) + '</p>' : '';
-    return '<li class="ev-item" style="--c:' + color + '">' +
-      '<div class="ev-time">' + esc(timeStart(ev)) +
-        (timeEnd(ev) ? '<span class="ev-end">' + esc(timeEnd(ev)) + '</span>' : '') + '</div>' +
+    var timed = hasTime(ev);
+    var badge = '<span class="time-badge' + (timed ? '' : ' is-undecided') +
+      (timed && !isClock(ev) ? ' is-text' : '') + '">' + esc(timeLabel(ev)) + '</span>';
+    return '<li class="ev-item' + (timed ? ' has-time' : ' is-undecided') + '" style="--c:' + color + '">' +
+      '<div class="ev-badges">' + badge + '</div>' +
       '<div class="ev-main">' +
         '<div class="ev-title">' + esc(ev.title) + '</div>' +
         place + memo +
@@ -435,7 +449,7 @@
       return '<li class="admin-row">' +
         '<div class="admin-row-main">' +
           '<div class="admin-row-top"><span class="admin-date">' + (d.getMonth() + 1) + '/' + d.getDate() + ' (' + WEEK[d.getDay()] + ')</span>' +
-          '<span class="admin-time">' + esc(timeLabel(ev)) + '</span>' +
+          '<span class="admin-time' + (hasTime(ev) ? ' is-set' : '') + '">' + esc(timeLabel(ev)) + '</span>' +
           '<span class="admin-title">' + esc(ev.title) + '</span></div>' +
           '<div class="admin-row-sub">' + esc(names) + (ev.place ? ' · ' + esc(ev.place) : '') + '</div>' +
         '</div>' +
@@ -498,15 +512,29 @@
     return arr;
   }
 
+  /* 시간 입력 방식: 시각(시작·끝) / 직접 입력('오전~낮') */
+  function setTimeMode(mode) {
+    state.timeMode = mode === 'text' ? 'text' : 'clock';
+    $$('[data-time-mode]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.timeMode === state.timeMode));
+    });
+    var isText = state.timeMode === 'text';
+    $('#fStartField').hidden = isText;
+    $('#fEndField').hidden = isText;
+    $('#fTimeTextField').hidden = !isText;
+  }
+
   function openEventForm(ev) {
     state.editingEventId = ev ? ev.id : null;
     var form = $('#eventForm');
     form.hidden = false;
     $('#eventFormTitle').textContent = ev ? '일정 수정' : '새 일정';
     $('#fDate').value = ev ? ev.date : (state.selected || keyOf(state.data.year, state.data.month, 1));
-    $('#fStart').value = ev && !ev.allDay ? (ev.start || '') : '';
-    $('#fEnd').value = ev ? (ev.end || '') : '';
-    $('#fAllDay').checked = ev ? !!ev.allDay : false;
+    var freeText = ev && hasTime(ev) && !isClock(ev);
+    $('#fStart').value = ev && isClock(ev) ? timeText(ev) : '';
+    $('#fEnd').value = ev && isClock(ev) && CLOCK.test(String(ev.end || '')) ? ev.end : '';
+    $('#fTimeText').value = freeText ? timeText(ev) : '';
+    setTimeMode(freeText ? 'text' : 'clock');
     $('#fTitle').value = ev ? ev.title : '';
     $('#fPlace').value = ev && ev.place ? ev.place : '';
     $('#fMemo').value = ev && ev.memo ? ev.memo : '';
@@ -524,6 +552,7 @@
     state.editingEventId = null;
     $('#eventForm').hidden = true;
     $('#eventForm').reset();
+    setTimeMode('clock');
   }
 
   function openTodoForm(todo) {
@@ -555,26 +584,32 @@
     if (!date) { toast('날짜를 골라 주세요'); $('#fDate').focus(); return; }
     if (!title) { toast('제목을 넣어 주세요'); $('#fTitle').focus(); return; }
 
-    var allDay = $('#fAllDay').checked;
+    var mode = state.timeMode;
+    var start = mode === 'text' ? $('#fTimeText').value.trim() : $('#fStart').value;
+    var end = mode === 'text' ? '' : $('#fEnd').value;
+    if (!start) end = '';
+
     var payload = {
       date: date,
       title: title,
-      start: allDay ? '' : $('#fStart').value,
-      end: allDay ? '' : $('#fEnd').value,
-      allDay: allDay,
+      start: start,
+      end: end,
       place: $('#fPlace').value.trim(),
       memo: $('#fMemo').value.trim(),
       people: state.formPeople.length ? state.formPeople.slice() : ['all']
     };
 
-    if (!allDay && payload.start && payload.end && payload.end < payload.start) {
+    if (end && end < start) {
       toast('끝나는 시간이 시작보다 빨라요');
       return;
     }
 
     if (state.editingEventId) {
       var ev = state.data.events.filter(function (x) { return x.id === state.editingEventId; })[0];
-      if (ev) Object.keys(payload).forEach(function (k) { ev[k] = payload[k]; });
+      if (ev) {
+        Object.keys(payload).forEach(function (k) { ev[k] = payload[k]; });
+        delete ev.allDay;
+      }
       toast('일정을 고쳤어요');
     } else {
       state.data.events.push(Object.assign({ id: uid('ev') }, payload));
@@ -823,6 +858,9 @@
     });
 
     $('#addEventBtn').addEventListener('click', function () { openEventForm(null); });
+    $$('[data-time-mode]').forEach(function (b) {
+      b.addEventListener('click', function () { setTimeMode(b.dataset.timeMode); });
+    });
     $('#cancelEvent').addEventListener('click', closeEventForm);
     $('#eventForm').addEventListener('submit', function (e) { e.preventDefault(); saveEventFromForm(); });
 
