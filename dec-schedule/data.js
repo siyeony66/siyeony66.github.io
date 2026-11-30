@@ -169,18 +169,21 @@ window.SCHEDULE_DATA = {
     }
   ],
 
-  /* 해야 할 일정 메모장 — 대장이 정리한 실제 준비 목록 10건 */
+  /* 해야 할 일정 메모장 — 기존 예시 3건 + 대장이 정리한 실제 준비 목록 10건 */
   todos: [
-    { id: "td-01", text: "마술쇼 연습 일정 2회 이상 잡고 공유하기", due: "", done: false, people: ["gangyong", "jinwoo"] },
-    { id: "td-02", text: "뉘쇼 연습 일정 1회 이상 잡고 공유하기 · 도와줄 인원 포함 진행", due: "", done: false, people: ["namhee", "hoyoung", "sua"] },
-    { id: "td-03", text: "글루건 & 심 가져오기", due: "", done: false, people: ["jiwon"] },
-    { id: "td-04", text: "삐에로 옷 가져오기", due: "", done: false, people: ["sua"] },
-    { id: "td-05", text: "이준우한테 물품 대여 물어보기", due: "", done: false, people: ["gangyong", "jinwoo", "hoyoung"] },
-    { id: "td-06", text: "종이 인쇄할 거 디자인하기 · 의논 후 분배", due: "", done: false, people: ["all"] },
-    { id: "td-07", text: "사전예고영상 또는 사진 등 제작 관련 의논 진행", due: "", done: false, people: ["all"] },
-    { id: "td-08", text: "정기 일정 모여서 다시 정해보기", due: "", done: false, people: ["all"] },
-    { id: "td-09", text: "전체 최종 리허설 후 등신대, 꽃, 배경영상, 책갈피 등 제작하기", due: "", done: false, people: ["all"] },
-    { id: "td-10", text: "책갈피 제작 관련 디자인", due: "", done: false, people: ["namhee", "sunyong"] }
+    { id: "td-01", text: "PPT 1차 마감 확인", due: "2026-12-06", done: false, people: ["sua"] },
+    { id: "td-02", text: "사진·나레이션 선용에게 전달", due: "2026-12-10", done: false, people: ["all"] },
+    { id: "td-03", text: "최종 편집 마감 확인", due: "2026-12-18", done: false, people: ["sunyong", "namhee"] },
+    { id: "td-11", text: "마술쇼 연습 일정 2회 이상 잡고 공유하기", due: "", done: false, people: ["gangyong", "jinwoo"] },
+    { id: "td-12", text: "뉘쇼 연습 일정 1회 이상 잡고 공유하기 · 도와줄 인원 포함 진행", due: "", done: false, people: ["namhee", "hoyoung", "sua"] },
+    { id: "td-13", text: "글루건 & 심 가져오기", due: "", done: false, people: ["jiwon"] },
+    { id: "td-14", text: "삐에로 옷 가져오기", due: "", done: false, people: ["sua"] },
+    { id: "td-15", text: "이준우한테 물품 대여 물어보기", due: "", done: false, people: ["gangyong", "jinwoo", "hoyoung"] },
+    { id: "td-16", text: "종이 인쇄할 거 디자인하기 · 의논 후 분배", due: "", done: false, people: ["all"] },
+    { id: "td-17", text: "사전예고영상 또는 사진 등 제작 관련 의논 진행", due: "", done: false, people: ["all"] },
+    { id: "td-18", text: "정기 일정 모여서 다시 정해보기", due: "", done: false, people: ["all"] },
+    { id: "td-19", text: "전체 최종 리허설 후 등신대, 꽃, 배경영상, 책갈피 등 제작하기", due: "", done: false, people: ["all"] },
+    { id: "td-20", text: "책갈피 제작 관련 디자인", due: "", done: false, people: ["namhee", "sunyong"] }
   ],
 
   notice: ""
