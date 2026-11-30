@@ -402,6 +402,7 @@
       if (date === state.selected) cls.push('is-selected');
       if (dow === 0) cls.push('is-sun');
       else if (dow === 6) cls.push('is-sat');
+      if (holidayOf(date)) cls.push('is-hol');
       var body = evs.length
         ? '<ul class="ev-list">' + evs.map(eventItemHtml).join('') + '</ul>'
         : '<p class="m-empty">이 날은 일정이 없어요.</p>';

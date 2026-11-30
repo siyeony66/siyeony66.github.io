@@ -41,6 +41,8 @@ body {
   font-size: 15px;
   line-height: 1.5;
   letter-spacing: -0.01em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -671,6 +673,7 @@ code {
 
 .m-card.is-sun .m-daynum { color: var(--sun); }
 .m-card.is-sat .m-daynum { color: var(--sat); }
+.m-card.is-hol .m-daynum { color: var(--sun); }
 
 .m-daymeta { display: flex; flex-direction: column; line-height: 1.35; }
 .m-daymeta b { font-size: 12.5px; font-weight: 600; color: var(--text-2); }
