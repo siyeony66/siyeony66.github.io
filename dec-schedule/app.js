@@ -10,6 +10,7 @@
   var UNLOCK_KEY = 'dec-schedule.unlocked';
 
   var DATA = null;
+  var API = '';
   var STORE_KEY = 'dec-schedule.v1';
   var WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -23,6 +24,8 @@
     today: '',
     idx: new Map(),
     dirty: false,
+    sync: 'ok',
+    rev: 0,
     adminTab: 'events',
     timeMode: 'clock',
     formPeople: [],
@@ -105,7 +108,7 @@
     if (saved && Array.isArray(saved.events) && Array.isArray(saved.todos)) {
       base.events = saved.events;
       base.todos = saved.todos;
-      state.dirty = true;
+      state.dirty = saved.source !== 'sheet';
     } else {
       state.dirty = false;
     }
@@ -115,17 +118,231 @@
     base.people.forEach(function (p) { state.peopleById[p.id] = p; });
   }
 
-  function saveData() {
+  function saveData(source) {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
         events: state.data.events,
         todos: state.data.todos,
+        source: source === 'sheet' ? 'sheet' : 'local',
         savedAt: new Date().toISOString()
       }));
-      state.dirty = true;
+      state.dirty = source === 'sheet' ? false : true;
     } catch (e) {
       toast('브라우저 저장 공간을 쓸 수 없어요');
     }
+  }
+
+  /* ---------------- 구글 시트 연동 ----------------
+     data.js 의 apiUrl 이 비어 있으면 예전처럼 이 브라우저에만 저장합니다.
+     주소가 있으면 읽기(GET)·저장(POST)이 구글 시트로 오갑니다.
+       · 일정 / 메모장 항목 추가·수정·삭제 : 관리자 비밀번호(pin)와 함께 전체 저장
+       · 메모장 체크박스 : 비밀번호 없이 그 항목의 done 값만 저장 (친구 누구나 → 모두에게 공유)
+  ------------------------------------------------ */
+  function hasApi() { return !!API; }
+
+  function apiGetUrl() {
+    return API + (API.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now();
+  }
+
+  function fetchWithTimeout(url, options, ms) {
+    if (typeof AbortController === 'undefined') return fetch(url, options);
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, ms || 15000);
+    var opts = Object.assign({}, options, { signal: ctl.signal });
+    return fetch(url, opts).then(function (res) {
+      clearTimeout(timer);
+      return res;
+    }, function (err) {
+      clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function peopleList(v) {
+    var list = Array.isArray(v) ? v : String(v == null ? '' : v).split(',');
+    var out = [];
+    list.forEach(function (id) {
+      var s = String(id == null ? '' : id).trim();
+      if (s && out.indexOf(s) === -1) out.push(s);
+    });
+    return out.length ? out : ['all'];
+  }
+
+  var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+  function eventsFromRemote(list) {
+    return (Array.isArray(list) ? list : []).filter(function (ev) {
+      return ev && DATE_RE.test(String(ev.date || '')) && String(ev.title || '').trim() !== '';
+    }).map(function (ev) {
+      return {
+        id: String(ev.id || uid('ev')),
+        date: String(ev.date),
+        start: String(ev.start == null ? '' : ev.start).trim(),
+        end: String(ev.end == null ? '' : ev.end).trim(),
+        title: String(ev.title).trim(),
+        place: String(ev.place == null ? '' : ev.place).trim(),
+        memo: String(ev.memo == null ? '' : ev.memo).trim(),
+        people: peopleList(ev.people)
+      };
+    });
+  }
+
+  function todosFromRemote(list) {
+    return (Array.isArray(list) ? list : []).filter(function (td) {
+      return td && String(td.text == null ? '' : td.text).trim() !== '';
+    }).map(function (td) {
+      return {
+        id: String(td.id || uid('td')),
+        text: String(td.text).trim(),
+        due: String(td.due == null ? '' : td.due).trim(),
+        done: td.done === true || String(td.done).toLowerCase() === 'true',
+        people: peopleList(td.people)
+      };
+    });
+  }
+
+  /* 내용이 같은지 가볍게 비교해서, 바뀐 게 없으면 다시 그리지 않습니다 */
+  function signatureOf(events, todos) {
+    return events.map(function (ev) {
+      return [ev.id, ev.date, ev.start, ev.end, ev.title, ev.place, ev.memo, (ev.people || []).join(',')].join('\u0001');
+    }).join('\u0002') + '\u0003' + todos.map(function (td) {
+      return [td.id, td.text, td.due, td.done ? '1' : '0', (td.people || []).join(',')].join('\u0001');
+    }).join('\u0002');
+  }
+
+  function pullRemote(opts) {
+    if (!hasApi()) return Promise.resolve(false);
+    var quiet = !!(opts && opts.quiet);
+    var rev = state.rev;
+
+    return fetchWithTimeout(apiGetUrl(), { method: 'GET', cache: 'no-store', redirect: 'follow' }, 15000)
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (json) {
+        if (!json || json.ok !== true) throw new Error((json && json.error) || 'bad payload');
+        /* 받아 오는 사이에 내가 고쳤으면, 오래된 내용으로 덮어쓰지 않습니다 */
+        if (rev !== state.rev) return true;
+
+        var events = eventsFromRemote(json.events);
+        var todos = todosFromRemote(json.todos);
+        var changed = signatureOf(events, todos) !== signatureOf(state.data.events, state.data.todos);
+
+        state.data.events = events;
+        state.data.todos = todos;
+        state.sync = 'ok';
+        state.dirty = false;
+        saveData('sheet');
+        if (changed) renderAll();
+        else renderChrome();
+        return true;
+      })
+      .catch(function () {
+        state.sync = 'error';
+        renderChrome();
+        if (!quiet) toast('구글 시트에 연결하지 못했어요 · 저장된 내용으로 보여요');
+        return false;
+      });
+  }
+
+  /* POST 는 앞의 요청이 끝난 뒤에 보냅니다 (동시에 눌러도 순서가 뒤집히지 않게) */
+  var pushChain = Promise.resolve();
+
+  function postApi(body) {
+    if (!hasApi()) return Promise.resolve(false);
+    var payload = JSON.stringify(body);
+
+    var run = pushChain.then(function () {
+      return fetchWithTimeout(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: payload,
+        redirect: 'follow',
+        cache: 'no-store'
+      }, 20000);
+    }).then(function (res) {
+      return res.text();
+    }).then(function (txt) {
+      var json = null;
+      try { json = JSON.parse(txt); } catch (e) { json = null; }
+      if (!json || json.ok !== true) throw new Error((json && json.error) || 'save failed');
+      return json;
+    });
+
+    pushChain = run.catch(function () {});
+    return run;
+  }
+
+  /* 관리자 편집 저장 : 일정·메모장 전체를 비밀번호와 함께 보냅니다 */
+  function pushAll() {
+    return postApi({
+      pin: ADMIN_PIN,
+      events: state.data.events,
+      todos: state.data.todos
+    }).then(function () {
+      state.sync = 'ok';
+      state.dirty = false;
+      saveData('sheet');
+      renderChrome();
+      return true;
+    });
+  }
+
+  /* 메모장 체크 저장 : 그 항목의 done 값만 바꿉니다 (비밀번호 없이) */
+  function pushTodoDone(id, done) {
+    return postApi({ action: 'toggleTodo', id: id, done: !!done }).then(function () {
+      state.sync = 'ok';
+      state.dirty = false;
+      saveData('sheet');
+      renderChrome();
+      return true;
+    });
+  }
+
+  /* 화면 변경 → 브라우저 저장 → (연결돼 있으면) 구글 시트에도 저장 */
+  function persist(okText, undoFn) {
+    state.rev += 1;
+    saveData('local');
+    if (!hasApi()) {
+      toast(okText, undoFn);
+      return;
+    }
+
+    toast(okText + ' · 구글 시트에 저장하는 중…', undoFn);
+    pushAll().then(function () {
+      var el = $('#toast');
+      if (!el.classList.contains('is-show')) {
+        toast('구글 시트에 저장됐어요 (모두에게 반영)');
+        return;
+      }
+      $('#toastText').textContent = okText + ' · 구글 시트에 저장됐어요 (모두에게 반영)';
+    }).catch(function () {
+      state.sync = 'error';
+      renderChrome();
+      toast('구글 시트에 저장하지 못했어요 · 이 브라우저에만 저장됐어요', undoFn);
+    });
+  }
+
+  /* 친구가 메모장 체크를 눌렀을 때도 모두에게 반영되도록 주기적으로 새로 받아 옵니다 */
+  var syncTimer = null;
+  var SYNC_MS = 30000;
+
+  function syncNow() {
+    if (!hasApi() || state.dirty) return;
+    if (document.visibilityState === 'hidden') return;
+    if (!$('#adminModal').hidden) return;
+    if (!$('#eventForm').hidden || !$('#todoForm').hidden) return;
+    pullRemote({ quiet: true });
+  }
+
+  function startSyncLoop() {
+    if (!hasApi()) return;
+    clearInterval(syncTimer);
+    syncTimer = setInterval(syncNow, SYNC_MS);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') syncNow();
+    });
   }
 
   function monthLabel() { return state.data.year + '년 ' + state.data.month + '월'; }
@@ -240,8 +457,39 @@
     $('#brandMonth').textContent = d.month;
     $('#webCalTitle').textContent = monthLabel();
     $('#mCalTitle').textContent = monthLabel();
-    $('#dirtyBadge').hidden = !state.dirty;
+
+    var badge = $('#dirtyBadge');
+    if (hasApi()) {
+      badge.textContent = '시트 연결 안 됨';
+      badge.hidden = state.sync !== 'error';
+    } else {
+      badge.textContent = '로컬 편집본';
+      badge.hidden = !state.dirty;
+    }
+
+    renderSyncNote();
     document.title = title + ' · ' + d.year;
+  }
+
+  /* 관리자 편집 화면 안내문 — 연동 상태에 따라 문구가 바뀝니다 */
+  function renderSyncNote() {
+    var el = $('#syncNotice');
+    if (!el) return;
+
+    if (!hasApi()) {
+      el.innerHTML = '<b>지금 편집은 이 브라우저에만 저장돼요.</b> 모두가 같이 보려면 구글 시트(Apps Script) 연동이 필요해요. ' +
+        '연동 전까지는 고친 내용이 내 화면에만 보입니다.';
+      return;
+    }
+    if (state.sync === 'error') {
+      el.innerHTML = '<b>구글 시트에 연결하지 못했어요.</b> 지금 고친 내용은 이 브라우저에만 저장됩니다. 새로고침해서 다시 연결해 보세요.';
+      return;
+    }
+    if (state.sync === 'idle') {
+      el.innerHTML = '<b>구글 시트에서 최신 일정을 불러오는 중이에요.</b> 잠시 뒤에 다시 확인해 주세요.';
+      return;
+    }
+    el.innerHTML = '<b>저장하면 구글 시트에 바로 반영돼요.</b> 일정도, 메모장 체크도 모두에게 같이 보입니다.';
   }
 
   function renderFilters() {
@@ -379,7 +627,13 @@
       '<div class="memo-head"><h3>✅ 해야 할 일정 메모장</h3>' +
         '<span class="memo-count">' + done + '/' + todos.length + '</span></div>' +
       '<ul class="todo-list">' + list + '</ul>' + note +
-      '<p class="memo-foot">체크와 수정 내용은 이 브라우저에 저장돼요. 모두와 함께 보려면 데이터 연동이 필요해요.</p>';
+      '<p class="memo-foot">' + memoFoot() + '</p>';
+  }
+
+  function memoFoot() {
+    if (!hasApi()) return '체크와 수정 내용은 이 브라우저에 저장돼요. 모두와 함께 보려면 데이터 연동이 필요해요.';
+    if (state.sync === 'error') return '구글 시트에 연결하지 못해 이 브라우저에만 저장되고 있어요.';
+    return '체크와 수정 내용은 구글 시트에 저장돼요 · 모두에게 바로 반영됩니다.';
   }
 
   /* ---------------- 모바일 ---------------- */
@@ -604,21 +858,22 @@
       return;
     }
 
+    var okText;
     if (state.editingEventId) {
       var ev = state.data.events.filter(function (x) { return x.id === state.editingEventId; })[0];
       if (ev) {
         Object.keys(payload).forEach(function (k) { ev[k] = payload[k]; });
         delete ev.allDay;
       }
-      toast('일정을 고쳤어요');
+      okText = '일정을 고쳤어요';
     } else {
       state.data.events.push(Object.assign({ id: uid('ev') }, payload));
       state.selected = date;
-      toast('일정을 추가했어요');
+      okText = '일정을 추가했어요';
     }
-    saveData();
     closeEventForm();
     renderAll();
+    persist(okText);
   }
 
   function saveTodoFromForm() {
@@ -629,29 +884,29 @@
       due: $('#tDue').value || '',
       people: state.todoPeople.length ? state.todoPeople.slice() : ['all']
     };
+    var okText;
     if (state.editingTodoId) {
       var t = state.data.todos.filter(function (x) { return x.id === state.editingTodoId; })[0];
       if (t) Object.keys(payload).forEach(function (k) { t[k] = payload[k]; });
-      toast('할 일을 고쳤어요');
+      okText = '할 일을 고쳤어요';
     } else {
       state.data.todos.push(Object.assign({ id: uid('td'), done: false }, payload));
-      toast('할 일을 추가했어요');
+      okText = '할 일을 추가했어요';
     }
-    saveData();
     closeTodoForm();
     renderAll();
+    persist(okText);
   }
 
   function deleteEvent(id) {
     var idx = state.data.events.map(function (e) { return e.id; }).indexOf(id);
     if (idx < 0) return;
     var removed = state.data.events.splice(idx, 1)[0];
-    saveData();
     renderAll();
-    toast('일정을 삭제했어요', function () {
+    persist('일정을 삭제했어요', function () {
       state.data.events.splice(idx, 0, removed);
-      saveData();
       renderAll();
+      persist('일정을 되살렸어요');
     });
   }
 
@@ -659,27 +914,49 @@
     var idx = state.data.todos.map(function (e) { return e.id; }).indexOf(id);
     if (idx < 0) return;
     var removed = state.data.todos.splice(idx, 1)[0];
-    saveData();
     renderAll();
-    toast('할 일을 삭제했어요', function () {
+    persist('할 일을 삭제했어요', function () {
       state.data.todos.splice(idx, 0, removed);
-      saveData();
       renderAll();
+      persist('할 일을 되살렸어요');
     });
   }
 
+  /* 메모장 체크 — 친구 누구나 누를 수 있고, 누른 결과가 구글 시트에 바로 저장돼요 */
   function toggleTodo(id) {
     var t = state.data.todos.filter(function (x) { return x.id === id; })[0];
     if (!t) return;
     t.done = !t.done;
-    saveData();
-    renderMemo('webMemo');
-    renderMemo('mobileMemo');
-    renderAdmin();
-    renderChrome();
+    state.rev += 1;
+    saveData('local');
+    renderAll();
+
+    if (!hasApi()) {
+      toast(t.done ? '완료로 표시했어요 (이 브라우저에만 저장)' : '완료를 풀었어요 (이 브라우저에만 저장)');
+      return;
+    }
+
+    pushTodoDone(t.id, t.done).then(function () {
+      toast('구글 시트에 저장됐어요 (모두에게 반영)');
+    }).catch(function () {
+      state.sync = 'error';
+      renderChrome();
+      toast('체크 상태를 저장하지 못했어요 · 잠시 뒤 다시 눌러 주세요');
+    });
   }
 
   function resetLocal() {
+    if (hasApi()) {
+      try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+      loadData();
+      renderAll();
+      toast('구글 시트에서 다시 불러오는 중…');
+      pullRemote().then(function (ok) {
+        if (ok) toast('구글 시트 내용으로 새로 불러왔어요');
+      });
+      return;
+    }
+
     var backup = null;
     try { backup = localStorage.getItem(STORE_KEY); } catch (e) { backup = null; }
     try { localStorage.removeItem(STORE_KEY); } catch (e) {}
@@ -725,6 +1002,9 @@
     setTab(state.adminTab);
     renderAdmin();
     $('#adminOpen').setAttribute('aria-expanded', 'true');
+
+    /* 열기 직전에 시트의 최신 내용을 한 번 받아 둡니다 (남의 편집을 덮어쓰지 않게) */
+    if (hasApi() && !state.dirty) pullRemote({ quiet: true });
   }
 
   function closeAdmin() {
@@ -894,6 +1174,8 @@
   /* ---------------- 시작 ---------------- */
   function init() {
     DATA = window.SCHEDULE_DATA || {};
+    API = String((DATA && DATA.apiUrl) || '').trim();
+    state.sync = hasApi() ? 'idle' : 'ok';
     loadData();
     state.today = todayKey();
 
@@ -915,6 +1197,13 @@
     applyView();
     renderAll();
     bind();
+
+    if (hasApi()) {
+      pullRemote({ quiet: true }).then(function (ok) {
+        if (!ok) toast('구글 시트에 연결하지 못했어요 · 저장된 내용으로 보여요');
+      });
+      startSyncLoop();
+    }
   }
 
   /* data.js 는 항상 새로 받아 옵니다 (수정 후 새로고침하면 바로 반영) */
