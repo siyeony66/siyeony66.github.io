@@ -9,7 +9,7 @@
   var ADMIN_PIN = '1234';
   var UNLOCK_KEY = 'dec-schedule.unlocked';
 
-  var DATA = window.SCHEDULE_DATA || {};
+  var DATA = null;
   var STORE_KEY = 'dec-schedule.v1';
   var WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -855,6 +855,7 @@
 
   /* ---------------- 시작 ---------------- */
   function init() {
+    DATA = window.SCHEDULE_DATA || {};
     loadData();
     state.today = todayKey();
 
@@ -878,9 +879,26 @@
     bind();
   }
 
+  /* data.js 는 항상 새로 받아 옵니다 (수정 후 새로고침하면 바로 반영) */
+  function showDataError() {
+    var msg = '<div class="empty" style="padding:40px 16px"><div class="empty-title">일정을 불러오지 못했어요</div>' +
+      '<p class="empty-sub">잠시 뒤 새로고침해 주세요.</p></div>';
+    var g = document.getElementById('webGrid');
+    if (g) g.innerHTML = msg;
+  }
+
+  function boot() {
+    if (window.SCHEDULE_DATA) { init(); return; }
+    var s = document.createElement('script');
+    s.src = 'data.js?t=' + Date.now();
+    s.onload = function () { init(); };
+    s.onerror = function () { showDataError(); };
+    document.head.appendChild(s);
+  }
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', boot);
   } else {
-    init();
+    boot();
   }
 })();
