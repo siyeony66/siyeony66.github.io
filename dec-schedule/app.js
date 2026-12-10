@@ -685,7 +685,7 @@
       '<span class="pg-tag ' + (m[2] === '진실' ? 'is-true' : 'is-false') + '">' + m[2] + '</span>' + n;
   }
 
-  function programGroupHtml(g, key) {
+  function programGroupHtml(g, key, isOpen) {
     var head = '<h4 class="pg-group-head">' + esc(g.head) + '</h4>';
 
     if (g.quiz) {
@@ -694,7 +694,8 @@
           (q.items || []).map(function (it) { return '<li>' + quizLine(it) + '</li>'; }).join('') +
           '</ul></div>';
       }).join('');
-      return '<details class="pg-group is-quiz" data-pg="' + key + '"><summary>' + head + '</summary>' +
+      return '<details class="pg-group is-quiz" data-pg="' + key + '"' +
+        (isOpen(key, false) ? ' open' : '') + '><summary>' + head + '</summary>' +
         '<div class="pg-group-body">' + body + '</div></details>';
     }
 
@@ -723,7 +724,7 @@
       p.sections.map(function (sec, i) {
         var note = sec.note ? '<span class="pg-note">' + esc(sec.note) + '</span>' : '';
         var groups = (sec.groups || []).map(function (g, gi) {
-          return programGroupHtml(g, 's' + i + 'g' + gi);
+          return programGroupHtml(g, 's' + i + 'g' + gi, isOpen);
         }).join('');
         return '<details class="pg-sec" data-pg="s' + i + '"' + (isOpen('s' + i, i === 0) ? ' open' : '') + '>' +
           '<summary><span class="pg-title">' + esc(sec.title) + '</span>' + note + '</summary>' +
