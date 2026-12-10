@@ -685,7 +685,7 @@
       '<span class="pg-tag ' + (m[2] === '진실' ? 'is-true' : 'is-false') + '">' + m[2] + '</span>' + n;
   }
 
-  function programGroupHtml(g) {
+  function programGroupHtml(g, key) {
     var head = '<h4 class="pg-group-head">' + esc(g.head) + '</h4>';
 
     if (g.quiz) {
@@ -694,7 +694,7 @@
           (q.items || []).map(function (it) { return '<li>' + quizLine(it) + '</li>'; }).join('') +
           '</ul></div>';
       }).join('');
-      return '<details class="pg-group is-quiz"><summary>' + head + '</summary>' +
+      return '<details class="pg-group is-quiz" data-pg="' + key + '"><summary>' + head + '</summary>' +
         '<div class="pg-group-body">' + body + '</div></details>';
     }
 
@@ -709,15 +709,25 @@
     var p = state.data.program;
     if (!p || !p.sections || !p.sections.length) { el.hidden = true; return; }
 
+    /* 다시 그려도 펼쳐 둔 상태는 그대로 (메모장 체크할 때마다 접히지 않게) */
+    var openState = {};
+    $$('details[data-pg]', el).forEach(function (d) { openState[d.dataset.pg] = d.open; });
+    function isOpen(key, fallback) {
+      return Object.prototype.hasOwnProperty.call(openState, key) ? openState[key] : fallback;
+    }
+
     el.hidden = false;
     el.innerHTML =
       '<div class="memo-head"><h3>📋 구성 정리</h3>' +
         '<span class="memo-count">' + esc(p.updated || '회의록') + '</span></div>' +
       p.sections.map(function (sec, i) {
         var note = sec.note ? '<span class="pg-note">' + esc(sec.note) + '</span>' : '';
-        return '<details class="pg-sec"' + (i === 0 ? ' open' : '') + '>' +
+        var groups = (sec.groups || []).map(function (g, gi) {
+          return programGroupHtml(g, 's' + i + 'g' + gi);
+        }).join('');
+        return '<details class="pg-sec" data-pg="s' + i + '"' + (isOpen('s' + i, i === 0) ? ' open' : '') + '>' +
           '<summary><span class="pg-title">' + esc(sec.title) + '</span>' + note + '</summary>' +
-          '<div class="pg-sec-body">' + (sec.groups || []).map(programGroupHtml).join('') + '</div>' +
+          '<div class="pg-sec-body">' + groups + '</div>' +
           '</details>';
       }).join('') +
       '<p class="memo-foot">12/10 회의록 정리본을 그대로 옮겼어요.</p>';
