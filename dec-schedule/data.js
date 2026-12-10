@@ -28,6 +28,7 @@ window.SCHEDULE_DATA = {
   year: 2026,
   month: 12,
   title: "12월 고3 헌신예배 일정",
+  docTitle: "고3의 조건 · 12월 고3 헌신예배 일정",
   subtitle: "〈고3의 조건〉 · 2026년 12월 준비 일정",
 
   /* 구글 시트(Apps Script 웹 앱) 주소. 비워 두면 아래 일정·메모장 내용으로만 동작해요.

@@ -504,7 +504,8 @@
     }
 
     renderSyncNote();
-    document.title = title + ' · ' + d.year;
+    /* 탭 제목: data.js 의 docTitle 이 있으면 그걸 씀 (예: 고3의 조건 · 12월 헌신예배 일정) */
+    document.title = (d.docTitle || title) + ' · ' + d.year;
   }
 
   /* 관리자 편집 화면 안내문 — 연동 상태에 따라 문구가 바뀝니다 */
