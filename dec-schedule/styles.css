@@ -1122,3 +1122,104 @@ code {
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ---------- 구성 정리 (12/10 회의록) ---------- */
+.program-card { padding: 15px 18px 14px; }
+.program-card[hidden] { display: none; }
+
+.pg-sec { border-top: 1px solid var(--line-soft); }
+.pg-sec:first-of-type { border-top: 0; }
+.pg-sec > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 9px 0 8px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.pg-sec > summary::-webkit-details-marker { display: none; }
+.pg-sec > summary::before {
+  content: "▸";
+  flex: 0 0 auto;
+  font-size: 10px;
+  color: var(--sub-2);
+  transition: transform .15s;
+}
+.pg-sec[open] > summary::before { content: "▾"; color: var(--indigo); }
+.pg-sec > summary:hover .pg-title { color: var(--indigo-deep); }
+.pg-title { font-size: 13px; font-weight: 700; color: var(--text); }
+.pg-note { font-size: 11px; color: var(--sub-2); }
+.pg-sec-body { padding: 0 0 8px 17px; }
+
+.pg-group { margin-bottom: 11px; }
+.pg-group:last-child { margin-bottom: 2px; }
+.pg-group-head {
+  margin: 0 0 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--indigo-deep);
+}
+.pg-list { margin: 0; padding-left: 15px; }
+.pg-list li {
+  font-size: 11.8px;
+  line-height: 1.6;
+  color: var(--text-2);
+  padding: 1px 0;
+}
+.pg-list li::marker { color: var(--sub-2); font-size: 10.5px; }
+
+details.pg-group { margin-bottom: 11px; }
+details.pg-group > summary {
+  list-style: none;
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--indigo-deep);
+  margin-bottom: 4px;
+}
+details.pg-group > summary::-webkit-details-marker { display: none; }
+details.pg-group > summary::before { content: "＋ "; font-weight: 600; color: var(--sub-2); }
+details.pg-group[open] > summary::before { content: "－ "; color: var(--indigo); }
+details.pg-group > summary .pg-group-head { display: inline; margin: 0; }
+.pg-group-body { padding-left: 2px; }
+
+.pg-quiz { margin-bottom: 8px; }
+.pg-quiz:last-child { margin-bottom: 0; }
+.pg-who {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+.pg-quiz ul { margin: 0; padding-left: 13px; }
+.pg-quiz li {
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--text-2);
+  padding: 2px 0;
+}
+.pg-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+.pg-tag.is-true { color: #0f766e; background: #e6f7f4; }
+.pg-tag.is-false { color: #b42318; background: #fdecea; }
+.pg-num {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--sub-2);
+}
+
+@media (max-width: 720px) {
+  .program-card { padding: 13px 15px 12px; }
+  .pg-list li, .pg-quiz li { font-size: 12px; }
+}

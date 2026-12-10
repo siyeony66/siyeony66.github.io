@@ -15,15 +15,20 @@
                  start ""                   → 화면에 '시간 미정' (회색 배지)
                  대상이 '전체'면 people: ["all"]
    4) todos    : 해야 할 일정 메모장 (체크리스트)
-   5) holidays : 공휴일 (날짜: 이름)
-   6) notice   : 메모장 아래 공지 한 줄 (비우면 안 나옴)
+   5) program  : 회의록 정리본 — 1부·2부 구성, 역할, 노래, 진진가 퀴즈
+   6) holidays : 공휴일 (날짜: 이름)
+   7) notice   : 메모장 아래 공지 한 줄 (비우면 안 나옴)
+
+   ※ 아래 events·todos 는 구글 시트와 같은 내용입니다.
+     (시트에 연결되면 시트 내용으로 새로 그려요. 여기 값은 연결이
+      안 될 때 보여 주는 기본값입니다.)
    ============================================================ */
 
 window.SCHEDULE_DATA = {
   year: 2026,
   month: 12,
   title: "12월 고3 헌신예배 일정",
-  subtitle: "2026년 12월 · 고3 헌신예배 준비 일정",
+  subtitle: "〈고3의 조건〉 · 2026년 12월 준비 일정",
 
   /* 구글 시트(Apps Script 웹 앱) 주소. 비워 두면 아래 일정·메모장 내용으로만 동작해요.
      주소를 넣으면 페이지가 구글 시트에서 최신 내용을 불러오고,
@@ -48,148 +53,199 @@ window.SCHEDULE_DATA = {
 
   events: [
     {
-      id: "ev-01", date: "2026-12-01", start: "", end: "",
-      title: "콘티 마감", place: "", memo: "",
+      id: "ev-01", date: "2026-12-10", start: "", end: "",
+      title: "홍보영상",
+      place: "",
+      memo: "파트: 연애의 조건, 촛불 = 고3 전부 / 체포하겠어 = 진우 남희 시연 / 레드레드 = 호영 지원 강용 / 동그라미 위에 손가락 올려주세요 = 선용 수아 태희",
+      people: ["all"]
+    },
+    {
+      id: "ev-02", date: "2026-12-11", start: "", end: "",
+      title: "행사포스터 디자인 만들기", place: "", memo: "",
+      people: ["jinwoo"]
+    },
+    {
+      id: "ev-03", date: "2026-12-12", start: "", end: "",
+      title: "큐카드와 대본 (사회자 멘트 대본 및 큐카드 제작)", place: "", memo: "",
+      people: ["siyeon"]
+    },
+    {
+      id: "ev-04", date: "2026-12-12", start: "", end: "",
+      title: "예산안 작성", place: "", memo: "",
+      people: ["sua"]
+    },
+    {
+      id: "ev-05", date: "2026-12-13", start: "", end: "",
+      title: "초중고 PPT 제작 (토크레이션 PPT 포함)", place: "", memo: "",
+      people: ["hoyoung", "sua"]
+    },
+    {
+      id: "ev-06", date: "2026-12-13", start: "", end: "",
+      title: "찬기 PPT 제작", place: "", memo: "",
+      people: ["taehee"]
+    },
+    {
+      id: "ev-07", date: "2026-12-15", start: "", end: "",
+      title: "영상 편집 마감", place: "", memo: "",
       people: ["namhee", "sunyong"]
     },
     {
-      id: "ev-02", date: "2026-12-01", start: "", end: "",
-      title: "뉘쇼 및 마술쇼 1차", place: "", memo: "",
-      people: ["gangyong", "hoyoung", "jinwoo"]
-    },
-    {
-      id: "ev-03", date: "2026-12-02", start: "", end: "",
-      title: "뉘쇼 및 마술쇼 내용 피드백", place: "", memo: "",
-      people: ["all"]
-    },
-    {
-      id: "ev-04", date: "2026-12-02", start: "", end: "",
-      title: "예산안 1차", place: "", memo: "",
-      people: ["siyeon", "taehee"]
-    },
-    {
-      id: "ev-05", date: "2026-12-03", start: "", end: "",
-      title: "뉘쇼 및 마술쇼 최종", place: "", memo: "",
-      people: ["gangyong", "hoyoung", "jinwoo"]
-    },
-    {
-      id: "ev-06", date: "2026-12-04", start: "", end: "",
-      title: "하지원 촬영", place: "", memo: "",
-      people: ["jiwon", "namhee", "sunyong"]
-    },
-    {
-      id: "ev-07", date: "2026-12-05", start: "", end: "",
-      title: "속여고 촬영", place: "", memo: "",
-      people: ["sua", "taehee", "namhee", "sunyong"]
-    },
-    {
-      id: "ev-08", date: "2026-12-06", start: "", end: "",
-      title: "PPT 1차 마감", place: "", memo: "",
-      people: ["sua"]
-    },
-    {
-      id: "ev-09", date: "2026-12-08", start: "", end: "",
-      title: "설고 및 속고 촬영", place: "", memo: "",
-      people: ["siyeon", "namhee", "sunyong", "jinwoo", "gangyong", "hoyoung", "jiwon"]
-    },
-    {
-      id: "ev-10", date: "2026-12-09", start: "", end: "",
-      title: "PPT 최종 마감", place: "", memo: "",
-      people: ["sua"]
-    },
-    {
-      id: "ev-11", date: "2026-12-10", start: "", end: "",
-      title: "사진 마감", place: "", memo: "옛날 사진, 학생회 사진 → 선용한테 보내기",
-      people: ["all"]
-    },
-    {
-      id: "ev-12", date: "2026-12-10", start: "", end: "",
-      title: "합창 나레이션 녹음", place: "", memo: "선용이한테 보내기",
-      people: ["all"]
-    },
-    {
-      id: "ev-13", date: "2026-12-11", start: "", end: "",
-      title: "관현악 인원 제외 촬영", place: "", memo: "",
-      people: ["taehee", "gangyong", "jiwon", "namhee", "sunyong"]
-    },
-    {
-      id: "ev-14", date: "2026-12-12", start: "", end: "",
-      title: "억까재판 1차 연습", place: "", memo: "",
-      people: ["siyeon", "sua", "taehee", "sunyong", "hoyoung", "jiwon", "namhee"]
-    },
-    {
-      id: "ev-15", date: "2026-12-12", start: "", end: "",
-      title: "음원 편집 마감", place: "", memo: "",
-      people: ["sunyong"]
-    },
-    {
-      id: "ev-16", date: "2026-12-13", start: "", end: "",
-      title: "합창 및 춤 연습", place: "", memo: "",
-      people: ["all"]
-    },
-    {
-      id: "ev-17", date: "2026-12-14", start: "", end: "",
-      title: "촬영", place: "", memo: "",
-      people: ["all"]
-    },
-    {
-      id: "ev-18", date: "2026-12-16", start: "", end: "",
-      title: "억까재판 2차 연습", place: "", memo: "",
-      people: ["siyeon", "sua", "taehee", "sunyong", "hoyoung", "jiwon", "namhee"]
-    },
-    {
-      id: "ev-19", date: "2026-12-16", start: "", end: "",
-      title: "편집 마감", place: "", memo: "",
-      people: ["sunyong", "namhee"]
-    },
-    {
-      id: "ev-20", date: "2026-12-17", start: "", end: "",
-      title: "편집 관련 피드백 진행", place: "", memo: "",
-      people: ["all"]
-    },
-    {
-      id: "ev-21", date: "2026-12-18", start: "", end: "",
-      title: "최종 편집 마감", place: "", memo: "",
-      people: ["sunyong", "namhee"]
-    },
-    {
-      id: "ev-22", date: "2026-12-18", start: "오전~낮", end: "",
-      title: "합창 연습", place: "", memo: "오전~낮 중으로",
-      people: ["all"]
-    },
-    {
-      id: "ev-23", date: "2026-12-19", start: "", end: "",
-      title: "고3 자체 리허설", place: "", memo: "",
-      people: ["all"]
-    },
-    {
-      id: "ev-24", date: "2026-12-20", start: "", end: "",
-      title: "행사 리허설", place: "", memo: "문화부 등 참여",
-      people: ["all"]
-    },
-    {
-      id: "ev-25", date: "2026-12-27", start: "", end: "",
-      title: "헌신 예배", place: "", memo: "당일",
+      id: "ev-08", date: "2026-12-27", start: "", end: "",
+      title: "헌신예배 〈고3의 조건〉", place: "",
+      memo: "1부 오프닝 초등 중등 고등 / 2부 찬기 영상편지 합창",
       people: ["all"]
     }
   ],
 
-  /* 해야 할 일정 메모장 — 기존 예시 3건 + 대장이 정리한 실제 준비 목록 10건 */
+  /* 해야 할 일정 메모장 — 12/10 회의록 '해야할것' 8건 + 준비물·복장 체크 3건 */
   todos: [
-    { id: "td-01", text: "PPT 1차 마감 확인", due: "2026-12-06", done: false, people: ["sua"] },
-    { id: "td-02", text: "사진·나레이션 선용에게 전달", due: "2026-12-10", done: false, people: ["all"] },
-    { id: "td-03", text: "최종 편집 마감 확인", due: "2026-12-18", done: false, people: ["sunyong", "namhee"] },
-    { id: "td-11", text: "마술쇼 연습 일정 2회 이상 잡고 공유하기", due: "", done: false, people: ["gangyong", "jinwoo"] },
-    { id: "td-12", text: "뉘쇼 연습 일정 1회 이상 잡고 공유하기 · 도와줄 인원 포함 진행", due: "", done: false, people: ["namhee", "hoyoung", "sua"] },
-    { id: "td-13", text: "글루건 & 심 가져오기", due: "", done: false, people: ["jiwon"] },
-    { id: "td-14", text: "삐에로 옷 가져오기", due: "", done: false, people: ["sua"] },
-    { id: "td-15", text: "이준우한테 물품 대여 물어보기", due: "", done: false, people: ["gangyong", "jinwoo", "hoyoung"] },
-    { id: "td-16", text: "종이 인쇄할 거 디자인하기 · 의논 후 분배", due: "", done: false, people: ["all"] },
-    { id: "td-17", text: "사전예고영상 또는 사진 등 제작 관련 의논 진행", due: "", done: false, people: ["all"] },
-    { id: "td-18", text: "정기 일정 모여서 다시 정해보기", due: "", done: false, people: ["all"] },
-    { id: "td-19", text: "전체 최종 리허설 후 등신대, 꽃, 배경영상, 책갈피 등 제작하기", due: "", done: false, people: ["all"] },
-    { id: "td-20", text: "책갈피 제작 관련 디자인", due: "", done: false, people: ["namhee", "sunyong"] }
+    { id: "td-01", text: "초중고 PPT 제작 (호영, 수아)", due: "2026-12-13", done: false, people: ["hoyoung", "sua"] },
+    { id: "td-02", text: "찬기 PPT 제작 (태희)", due: "2026-12-13", done: false, people: ["taehee"] },
+    { id: "td-03", text: "행사포스터 디자인 만들기 (진우)", due: "2026-12-11", done: false, people: ["jinwoo"] },
+    { id: "td-04", text: "큐카드와 대본 만들기 (사회자 멘트 대본, 유시연)", due: "2026-12-12", done: false, people: ["siyeon"] },
+    { id: "td-05", text: "등신대 만들기 (강용, 지원)", due: "", done: false, people: ["gangyong", "jiwon"] },
+    { id: "td-06", text: "예산안 작성 (수아)", due: "2026-12-12", done: false, people: ["sua"] },
+    { id: "td-07", text: "영상 편집 (남희, 선용)", due: "2026-12-15", done: false, people: ["namhee", "sunyong"] },
+    { id: "td-08", text: "홍보영상 (베스티 연애의 조건, 체포하겠어, 촛불, 손가락 움직이면서, 동그라미 위에 손가락 올려주세요)", due: "2026-12-10", done: false, people: ["all"] },
+    { id: "td-09", text: "1부 준비물 챙기기: 큐카드, 찬기 PPT, 토크레이션 PPT (초중고 전부)", due: "", done: false, people: ["all"] },
+    { id: "td-10", text: "1부 복장 맞추기: 오프닝 어릴 때 옷, 초등 시절 옷, 중등 명령하지마라 옷, 고등 춘추교복", due: "", done: false, people: ["all"] },
+    { id: "td-11", text: "2부 준비물 챙기기: 보면대, 악보, 파일철 (복장은 교복)", due: "", done: false, people: ["all"] }
   ],
 
-  notice: ""
+  /* 회의록 정리본 — 2026-12-10 회의 메모(사진 3장)를 옮긴 것.
+     groups 항목: items(목록) / ordered(번호 목록) / quiz(진진가: who + items) */
+  program: {
+    updated: "12/10 회의록",
+    sections: [
+      {
+        title: "1부",
+        note: "한 학년씩 진급하는 컨셉",
+        groups: [
+          {
+            head: "준비물",
+            items: ["큐카드", "찬기 PPT", "토크레이션 PPT (초중고 전부 필요)"]
+          },
+          {
+            head: "순서",
+            ordered: true,
+            items: [
+              "오프닝 무대 (등장노래: 잘부탁드립니다, 어릴 때 사진 / 춤: 귀순 / 복장: 어릴 때 입었던 옷)",
+              "고3 다같이 인사",
+              "코너 소개 (사회자: 진우)",
+              "코너",
+              "코너 마무리 및 소감발표 (발표자: 진우)"
+            ]
+          },
+          {
+            head: "초등",
+            items: [
+              "MC: 수아, 남희, 지원",
+              "코너: 남희, 진우, 지원의 초등학교 시절 기록 (일기장, 그림 등)",
+              "복장: 초등학교 시절 옷 (최대한 비슷하게)"
+            ]
+          },
+          {
+            head: "중등",
+            items: [
+              "MC: 태희, 선용, 강용",
+              "코너: 시연, 호영, 태희의 중학교 때 에피소드 누구지 맞추기 (3~5개)",
+              "복장: 명령하지마라 옷"
+            ]
+          },
+          {
+            head: "고등",
+            items: [
+              "MC: 시연, 진우, 호영",
+              "코너: 수아, 선용, 강용의 진진가",
+              "복장: 고등학교 춘추교복"
+            ]
+          },
+          {
+            head: "고등 코너 퀴즈 (진진가)",
+            quiz: [
+              {
+                who: "선용",
+                items: [
+                  "선용이는 흰머리가 자주 나서 한달에 한번 새치염색을 한다(구라)",
+                  "선용이는 튀김을 튀겨본적이 없다(진실)",
+                  "선용이는 진우 데타로 공연을 나간적 있다(진실)",
+                  "선용이는 학교 사물함에 자담치킨 광고를 붙였다(진실)",
+                  "선용이는 컴퓨터공학과를 썼다(진실)",
+                  "선용이는 기타를 잘 친다(구라)"
+                ]
+              },
+              {
+                who: "강용",
+                items: [
+                  "강용이의 발은 진우의 발보다 작다(진실)3",
+                  "강용이는 곱슬머리를 하고 다닌적이 있다(진실)0",
+                  "강용이는 대학을 실용음악과를 썼다(구라)5",
+                  "강용이는 패션 안경을 쓰고 다닌다(구라)3",
+                  "강용이는 기타를 배운적이 있다(진실)",
+                  "강용이는 학생회 생활을 거의 고3때 시작했다(진실)3"
+                ]
+              },
+              {
+                who: "수아",
+                items: [
+                  "수아는 인스타그램 계정이 5개 이상이다(진실)7",
+                  "수아는 어릴때 언니뻘을 믿고 친구들을 막대한적이 있다(구라)6",
+                  "수아는 지금도 초딩시절 취미 슬라임을 즐긴다(진실)5",
+                  "수아는 다룰 수 있는 악기가 3개 이상이다(진실)3",
+                  "수아는 방송부 엔지니어다(구라)7",
+                  "수아는 열심히 B파트를 짜고 선용이한테 뺏긴적이 있다(진실)5",
+                  "수아는 볼링 160점 이상이 나온적이 있다(진실)3",
+                  "수아는 학생회 여학생들 중에 키가 큰편에 속한다(진실)5"
+                ]
+              }
+            ]
+          },
+          {
+            head: "쉬는시간",
+            items: ["어릴 적 사진 영상 (잔잔한 피아노 브금)", "3~5분"]
+          }
+        ]
+      },
+      {
+        title: "2부",
+        note: "찬기 · 영상편지 · 합창",
+        groups: [
+          { head: "복장", items: ["교복"] },
+          { head: "준비물", items: ["보면대, 악보, 파일철"] },
+          {
+            head: "순서",
+            ordered: true,
+            items: ["찬기", "영상편지", "합창 (KCM - 엄마야아빠 사랑해요)"]
+          },
+          {
+            head: "노래 7곡",
+            ordered: true,
+            items: [
+              "주와 같이 길 가는 것",
+              "하나님은 너를 지키시는 자 (1절)",
+              "기도 (하나님은 너를 지키시는 자 2절, 4 or 육성기도 4)",
+              "이 시간 너의 마음속에 (1절)",
+              "불을 내려주소서",
+              "나로부터 시작되리",
+              "일어나라 주의 백성 (엔콜)"
+            ]
+          },
+          {
+            head: "기도제목",
+            items: [
+              "고3 관련 (신앙을 놓치 않고 지킬 수 있도록 기도)",
+              "전체적인 면 (속초교회, 흐름)",
+              "신앙적인 면 (속초교회, 은중)"
+            ]
+          },
+          {
+            head: "역할",
+            items: ["사회자: 남희", "싱어: 그 외 고3", "반주자: 고민서, 오지우"]
+          }
+        ]
+      }
+    ]
+  },
+
+  notice: "12/10 회의록 기준으로 일정과 할 일을 전부 새로 정리했어요."
 };

@@ -229,7 +229,8 @@
       return {
         id: String(td.id || uid('td')),
         text: String(td.text).trim(),
-        due: String(td.due == null ? '' : td.due).trim(),
+        /* 시트가 날짜를 Date 문자열로 내려도 YYYY-MM-DD 로 맞춥니다 */
+        due: normalizeDate(td.due),
         done: td.done === true || String(td.done).toLowerCase() === 'true',
         people: peopleList(td.people)
       };
@@ -671,6 +672,57 @@
     return '체크와 수정 내용은 구글 시트에 저장돼요 · 모두에게 바로 반영됩니다.';
   }
 
+  /* ---------------- 구성 정리 (회의록) ----------------
+     data.js 의 program 을 접었다 펼 수 있는 목록으로 그립니다.
+     일정·메모장 데이터와 따로 움직여서, 달력을 건드리지 않습니다.
+  ------------------------------------------------ */
+  function quizLine(text) {
+    var s = String(text == null ? '' : text);
+    var m = s.match(/^(.*?)\((진실|구라)\)\s*(\d+)?\s*$/);
+    if (!m) return esc(s);
+    var n = m[3] ? '<b class="pg-num">' + esc(m[3]) + '</b>' : '';
+    return esc(m[1]) +
+      '<span class="pg-tag ' + (m[2] === '진실' ? 'is-true' : 'is-false') + '">' + m[2] + '</span>' + n;
+  }
+
+  function programGroupHtml(g) {
+    var head = '<h4 class="pg-group-head">' + esc(g.head) + '</h4>';
+
+    if (g.quiz) {
+      var body = g.quiz.map(function (q) {
+        return '<div class="pg-quiz"><div class="pg-who">' + esc(q.who) + '</div><ul>' +
+          (q.items || []).map(function (it) { return '<li>' + quizLine(it) + '</li>'; }).join('') +
+          '</ul></div>';
+      }).join('');
+      return '<details class="pg-group is-quiz"><summary>' + head + '</summary>' +
+        '<div class="pg-group-body">' + body + '</div></details>';
+    }
+
+    var tag = g.ordered ? 'ol' : 'ul';
+    var list = (g.items || []).map(function (it) { return '<li>' + esc(it) + '</li>'; }).join('');
+    return '<div class="pg-group">' + head + '<' + tag + ' class="pg-list">' + list + '</' + tag + '></div>';
+  }
+
+  function renderProgram(targetId) {
+    var el = document.getElementById(targetId);
+    if (!el) return;
+    var p = state.data.program;
+    if (!p || !p.sections || !p.sections.length) { el.hidden = true; return; }
+
+    el.hidden = false;
+    el.innerHTML =
+      '<div class="memo-head"><h3>📋 구성 정리</h3>' +
+        '<span class="memo-count">' + esc(p.updated || '회의록') + '</span></div>' +
+      p.sections.map(function (sec, i) {
+        var note = sec.note ? '<span class="pg-note">' + esc(sec.note) + '</span>' : '';
+        return '<details class="pg-sec"' + (i === 0 ? ' open' : '') + '>' +
+          '<summary><span class="pg-title">' + esc(sec.title) + '</span>' + note + '</summary>' +
+          '<div class="pg-sec-body">' + (sec.groups || []).map(programGroupHtml).join('') + '</div>' +
+          '</details>';
+      }).join('') +
+      '<p class="memo-foot">12/10 회의록 정리본을 그대로 옮겼어요.</p>';
+  }
+
   /* ---------------- 모바일 ---------------- */
   function renderMobileGrid() {
     var cells = monthCells();
@@ -1106,9 +1158,11 @@
     renderWebGrid();
     renderDetail();
     renderMemo('webMemo');
+    renderProgram('webProgram');
     renderMobileGrid();
     renderMobileList();
     renderMemo('mobileMemo');
+    renderProgram('mobileProgram');
     renderAdmin();
   }
 
