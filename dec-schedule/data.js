@@ -95,6 +95,39 @@ window.SCHEDULE_DATA = {
       title: "헌신예배 〈고3의 조건〉", place: "",
       memo: "1부 오프닝 초등 중등 고등 / 2부 찬기 영상편지 합창",
       people: ["all"]
+    },
+    {
+      id: "ev-09", date: "2026-12-18", start: "", end: "",
+      title: "전체 리허설 (촬영본 보내기)", place: "", memo: "",
+      people: ["all"]
+    },
+    {
+      id: "ev-10", date: "2026-12-19", start: "15:00", end: "",
+      title: "고3 연습", place: "", memo: "",
+      people: ["all"]
+    },
+    {
+      id: "ev-11", date: "2026-12-21", start: "19:30 이후", end: "",
+      title: "스텝 조율 연습", place: "",
+      memo: "구남희: 생일·가족 일정으로 참여 어려움",
+      people: ["siyeon", "taehee", "sua", "sunyong", "gangyong", "hoyoung", "jinwoo", "jiwon"]
+    },
+    {
+      id: "ev-12", date: "2026-12-22", start: "19:30 이후", end: "",
+      title: "스텝 조율 연습", place: "", memo: "",
+      people: ["all"]
+    },
+    {
+      id: "ev-13", date: "2026-12-23", start: "21:00 이후", end: "",
+      title: "스텝 조율 연습", place: "",
+      memo: "유시연: 출타로 참여 어려움",
+      people: ["taehee", "sua", "namhee", "sunyong", "gangyong", "hoyoung", "jinwoo", "jiwon"]
+    },
+    {
+      id: "ev-14", date: "2026-12-26", start: "", end: "",
+      title: "스텝 조율 연습", place: "",
+      memo: "시간 맞춰야 함 (스텝과 조율 필요)",
+      people: ["all"]
     }
   ],
 
